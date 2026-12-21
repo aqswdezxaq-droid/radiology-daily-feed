@@ -10,19 +10,6 @@ let page='home',cases=[],atlas=[],today=day(),selected=0,historyDB={},cloud='Př
 try{historyDB=JSON.parse(localStorage.getItem('alfirus-v1')||'{}')}catch{persist=false}
 function save(){try{localStorage.setItem('alfirus-v1',JSON.stringify(historyDB))}catch{persist=false}}
 const local=f=>Object.assign(f,{base:'media/'});
-async function update(){
- try{
-  const fresh=await json(root+'cases.json');
-  if(!Array.isArray(fresh))throw Error();
-  for(const f of fresh){
-   if(!f.blind||!Array.isArray(f.diagnosis)||!Array.isArray(f.history)||!Array.isArray(f.synonyms)||!Array.isArray(f.teaching)||(f.target&&f.target!==f.id+"-target.png")||!/^([a-f0-9]{20})$/.test(f.id)||cases.some(a=>a.id===f.id)||!f.images?.length||!f.images.every(i=>i[0].startsWith(f.id)&&/^[\da-f-]+\.jpg$/.test(i[0]))||f.overlay!==f.id+'-m.jpg'||!f.images[f.focus])continue;
-   cases.push({...f,base:root})
-  }
-  cloud=navigator.onLine?'Katalog připojen':'Uložená verze'
- }catch{cloud='Bez spojení · uložená verze'}
- if(page==='info')info();if(page==='home')home();if(page==='practice'&&$('modes'))practice();
- if(page==='quiz'&&(!historyDB[today]||$('reload')))quiz()
-}
 function show(next){
  if(page==='vol')loadingStudy?.abort();clearInterval(countdown);document.body.classList.remove('wide');page=next;sequence++;window.scrollTo(0,0);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn"}[page]||page)));
@@ -90,8 +77,8 @@ function dailyRecord(){
  let rec=historyDB[today];
  if(!rec){
   const used=new Set(Object.values(historyDB).map(x=>x.id));
-  const order=[11,0,15,4,10,3,17,26,1,6,9,2,7,8,5,...cases.keys()];
-  const f=order.map(i=>cases[i]).find(x=>x&&!used.has(x.id));
+  const order=[11,0,15,4,10,3,17,26,1,6,9,2,7,8,5];
+  const f=order.map(i=>cases[i]).find(x=>x&&!used.has(x.id))||cases.find(x=>!used.has(x.id));
   if(!f)return null
   rec=historyDB[today]={id:f.id,tries:[],result:0};save()
  }
@@ -100,18 +87,21 @@ function dailyRecord(){
 function quiz(){
  const rec=dailyRecord();
  if(!rec){main.innerHTML='<h1>Všechny případy vyřešeny</h1><p>Čekáme na další studii z katalogu.</p>';return}
- const f=cases.find(x=>x.id===rec.id);
+ const f=byId.get(rec.id);
  if(!f){main.innerHTML='<p>Dnešní případ čeká na spojení s katalogem.</p><button id="reload">Zkusit znovu</button>';$('reload').onclick=()=>location.reload();return}
  present(f,rec,false)
 }
 function present(f,r,archived,mode=""){
  clearInterval(countdown);
  if(mode) window.scrollTo(0,0);
- const daily=!mode&&!archived;
- const record=()=>{if(daily)save();if(!archived&&r.result)track(f,mode||"daily",r.result)};
+ const daily=!mode&&!archived,adaptive=mode==='adaptive';
+ const level=adaptive?r.level:null,attempts=adaptive?[1,3,2,1][level]:3;
+ const title=adaptive?'Trénink · '+(level+1)+'/4':modes[mode];
+ const record=()=>{if(daily)save();if(!archived&&r.result)track(f,mode||"daily",r.result,r)};
 
  let marked=false,soft=false;
- main.innerHTML='<div class="row"><h1>'+(archived?'Vyřešený případ':mode?modes[mode]:'Denní výzva')+'</h1>'+(f.soft?.length?'<button id="lungWindow">CT · plicní ⇄</button>':'<span class="tag">'+esc(f.mode)+'</span>')+'</div><p>'+esc(mode==='binary'?'Je na snímku podle zdroje patologický nález?':mode==='locate'?'Klepni do oblasti nálezu. Hodnotí se přesný zásah do zdrojové masky.':f.history[1])+'</p><div id="clock"></div>'+frame+'<section id="answer" aria-live="polite"></section><div class="sub">Pouze pro výuku · bez klinického použití</div>';
+ main.innerHTML='<div class="row"><h1>'+(archived?'Vyřešený případ':mode?title:'Denní výzva')+'</h1>'+(f.soft?.length?'<button id="lungWindow">CT · plicní ⇄</button>':'<span class="tag">'+esc(f.mode)+'</span>')+'</div><p>'+esc(mode==='binary'?'Je na snímku podle zdroje patologický nález?':mode==='locate'?'Klepni do oblasti nálezu. Hodnotí se přesný zásah do zdrojové masky.':f.history[1])+'</p><div id="clock"></div>'+frame+'<section id="answer" aria-live="polite"></section><div class="sub">Pouze pro výuku · bez klinického použití</div>';
+ if(adaptive)$('clock').textContent=levels[level];
  const v=mode==='locate'?viewer(1,0,()=>[f.base+(marked?f.overlay:soft?f.soft[f.focus]:f.images[f.focus][0]),f.mode,f.base+f.target,-1],(hit,n,x,y,c)=>{
    if(r.result)return;
    r.result=hit?1:-1;record();render();
@@ -129,25 +119,30 @@ function present(f,r,archived,mode=""){
   }
   if(mode==='binary'){el.innerHTML='<div class="row"><button id="yesNormal">Normální nález</button><button id="noNormal">Patologie</button></div>';for(const i of ['yesNormal','noNormal'])$(i).onclick=()=>{r.result=Boolean(f.normal)===(i==='yesNormal')?1:-1;record();render()};return}
   if(mode==='locate'){el.innerHTML='<p class="sub">Zvětši obraz dvěma prsty. Hodnotí se jen zdrojová maska v tomto řezu. U MR zahrnuje i označený edém.</p>';return}
-  el.innerHTML='<div class="row"><b>Jaká je diagnóza?</b><small>Pokus '+(r.tries.length+1)+' / 3</small></div><form><input id="guess" aria-label="Diagnóza" required maxlength="120" autocomplete="off" placeholder="Napiš diagnózu"><button class="primary">Ověřit</button></form><div class="msg" id="msg"></div><button id="reveal" class="link">Odkrýt řešení</button>';
+  el.innerHTML='<div class="row"><b>Jaká je diagnóza?</b><small>Pokus '+(r.tries.length+1)+' / '+attempts+'</small></div><form><input id="guess" aria-label="Diagnóza" required maxlength="120" autocomplete="off" placeholder="Napiš diagnózu"><button class="primary">Ověřit</button></form><div class="msg" id="msg"></div><button id="reveal" class="link">Odkrýt řešení</button>';
   el.querySelector('form').onsubmit=e=>{
    e.preventDefault();const g=norm($('guess').value);
    if(!g||r.tries.includes(g)){$('msg').textContent='Zadej jinou odpověď.';return}
    r.tries.push(g);
    if([...f.diagnosis,...f.synonyms].map(norm).includes(g))r.result=1;
-   else if(r.tries.length===3)r.result=-1;
+   else if(r.tries.length===attempts)r.result=-1;
    record();render();if(!r.result){$('msg').textContent='Zkus to ještě jednou.';$('guess').focus()}
   };
-  if(mode==='choices'){
-   const answers=[f,...shuffle([...new Map(cases.filter(x=>x.diagnosis[1]!==f.diagnosis[1]).map(x=>[x.diagnosis[1],x])).values()]).slice(0,3)];
+  if(mode==='choices'||level===0){
+   const others=shuffle(diagnoses.filter(x=>x.diagnosis[1]!==f.diagnosis[1]));
+   if(adaptive){
+    const score=x=>2*Number(x.region===f.region)+Number(x.mode===f.mode);
+    others.sort((a,b)=>score(b)-score(a))
+   }
+   const answers=[f,...others.slice(0,3)];
    el.innerHTML='<p>Vyber diagnózu podle zdroje</p>';
    for(const a of shuffle(answers)){const b=document.createElement('button');b.className='option';b.textContent=a.diagnosis[1];b.onclick=()=>{r.result=a.id===f.id?1:-1;record();render()};el.append(b)}
    return
   }
-  if(mode!=='timed'){
+  if(mode!=='timed'&&(!adaptive||level===1)){
    const hints=[regions[f.region]||f.mode,'Začíná na „'+f.diagnosis[1].slice(0,1)+'“.'];
    let level=0;
-   el.append(action('Nápověda',e=>{$('msg').textContent=hints[level++];if(level===hints.length)e.currentTarget.disabled=true},'link'))
+   el.append(action('Nápověda',e=>{r.assisted=true;$('msg').textContent=hints[level++];if(level===hints.length)e.currentTarget.disabled=true},'link'))
   }
   $('reveal').onclick=()=>{if(confirm('Ukončit výzvu a zobrazit diagnózu?')){r.result=-1;record();render()}}
  }
@@ -202,14 +197,14 @@ function anatomy(){
  }
 }
 function info(){
- main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.2</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
- $('sync').onclick=()=>{$('sync').disabled=true;update()}
+ main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.3</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
+ $('sync').onclick=()=>{$('sync').disabled=true;update(true)}
 }
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}
 async function start(){
  try{
   const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json')]);
-  cases=list.map(local);atlas=regions;
+  indexCases(list.map(local));atlas=regions;
   for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.id);
   $('brand').onclick=()=>show('home');show('home');
   update();setInterval(rollover,30000);setInterval(update,3600000);

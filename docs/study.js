@@ -7,9 +7,9 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.r
 const shiftDay=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 function storeProfile(){try{localStorage.setItem('alfirus-training',JSON.stringify(profile))}catch{persist=false}}
 function action(name,fn,cls=''){let b=document.createElement('button');b.textContent=name;b.onclick=fn;b.className=cls;return b}
-function track(f,mode,result){
+function track(f,mode,result,round={}){
  const time=Date.now();
- profile.events.push({time,date:today,id:f.id,result,mode,region:f.region,type:f.mode});
+ profile.events.push({time,date:today,id:f.id,result,mode,region:f.region,type:f.mode,...(mode==='adaptive'?{level:round.level,assisted:!!round.assisted}:{})});
  const stage=result>0?Math.min(5,(profile.cards[f.id]?.stage||0)+1):0;
  profile.cards[f.id]={stage,due:shiftDay(today,[1,2,4,8,16,32][stage]),result,time};
  storeProfile()
@@ -39,18 +39,15 @@ function deck(mode,filtered=true){
 function launch(mode,filtered=true,forced){
  const list=deck(mode,filtered);
  if(!list.length&&!forced){show('practice');return}
- let candidates=list.filter(f=>f.id!==lastId);
- if(!candidates.length)candidates=list;
+ let candidates=list;
  if(mode==='binary'){
   const normal=Math.random()<0.5;const group=list.filter(f=>!!f.normal===normal);
   if(group.length)candidates=group
  }
- const recent=profile.events.filter(e=>e.mode===mode).map(e=>e.id);
- const seen=new Set(recent.slice(-Math.max(1,list.length-1)));
- const f=forced||shuffle(candidates).sort((a,b)=>Number(seen.has(a.id))-Number(seen.has(b.id)))[0];
+ const f=forced||pickCase(candidates,mode);
  lastId=f.id;
  page='practice';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===page));
- present(f,{id:f.id,result:0,tries:[]},false,mode)
+ present(f,{id:f.id,result:0,tries:[],level:mode==='adaptive'?levelState(profile.events).level:null},false,mode)
 }
 function solutionTools(f,mode,el){
  const panel=document.createElement('div');panel.className='card';
@@ -58,19 +55,24 @@ function solutionTools(f,mode,el){
  function label(){star.textContent=profile.saved[f.id]?'★ Uloženo':'☆ Uložit'}
  label();panel.append(star);
  const notes=document.createElement('textarea');notes.rows=3;notes.maxLength=2000;notes.placeholder='Soukromá poznámka k učení · bez osobních údajů';notes.value=profile.notes[f.id]||'';
- notes.oninput=()=>{profile.notes[f.id]=notes.value;storeProfile()};panel.append(notes);
+ let pending;notes.oninput=()=>{profile.notes[f.id]=notes.value;clearTimeout(pending);pending=setTimeout(storeProfile,350)};notes.onblur=()=>{clearTimeout(pending);storeProfile()};panel.append(notes);
  if(f.id==='115c95480c302b458515')panel.append(action('Prohlédnout pankreas v atlasu',()=>openSeries('atlas15')));
  if(seriesTitles[f.id])panel.append(action('Prohlédnout celou sérii',()=>openSeries(f.id)));
+ if(mode==='adaptive'){
+  const state=levelState(profile.events);
+  const detail=document.createElement('p');detail.className='sub';
+  detail.textContent='Příští případ · '+(state.level+1)+'/4 · '+levels[state.level];panel.append(detail)
+ }
  if(mode&&deck(mode).length)panel.append(action('Další případ →',()=>launch(mode),'primary'));
  panel.append(action('Zvolit trénink',()=>show('practice'),'link'));el.append(panel)
 }
 function home(){
- const {count,streak}=runStats(),daily=dailyRecord(),f=cases.find(x=>x.id===daily?.id);
+ const {count,streak}=runStats(),daily=dailyRecord(),f=byId.get(daily?.id);
  if(!f){main.innerHTML='<h1>Denní výzva</h1><p>Čekáme na nové případy nebo na spojení s katalogem.</p>';main.append(action('Otevřít trénink',()=>show('practice'),'primary'));return}
  const due=deck('review',false).length;
  main.innerHTML='<div class="pagehead"><div><div class="eyebrow">MŮJ PŘEHLED</div><h1>Radiologie</h1></div><span class="tag">'+streak+' dní v řadě</span></div><div class="homegrid"><section><div class="hero"><img alt="" src="'+esc(f.base+f.images[f.focus][0])+'"><div class="herotext"><span class="eyebrow">'+esc(f.mode)+' &nbsp; / &nbsp; '+(daily?.result?'SPLNĚNO':'DNES')+'</span><h2>Denní výzva</h2><p>'+esc(f.history[1])+'</p><button class="primary" id="today">'+(daily?.result?'Zobrazit řešení':daily?.tries.length?'Pokračovat':'Otevřít případ')+' →</button></div></div><div class="card"><div class="row"><b>Dnešní cíl</b><span>'+count+' / '+profile.goal+'</span></div><progress max="'+profile.goal+'" value="'+Math.min(count,profile.goal)+'"></progress><small>'+cases.length+' případů v katalogu · '+due+' k opakování</small></div></section><section><div class="row"><h2>Trénink</h2><button class="link" id="all">Všechny režimy →</button></div><div id="shortcuts"></div></section></div><p class="sub">Pouze pro výuku · Nepoužívej ke klinické diagnostice.</p>';
  $('today').onclick=()=>show('quiz');$('all').onclick=()=>show('practice');
- const items=[['Najdi nález','Označ místo na snímku','media/60a3d5772fe12e8027fb-0.jpg',()=>launch('locate',false)],['Anatomický atlas',atlas.length+' sérií · anatomický test','media/a8-42.jpg',()=>show('atlas')],['Celé série','CT, MR, rekonstrukce a 3D','media/576f926e932b57f7fd3c-2.jpg',()=>show('learn')],[due?'Opakování':'Volný trénink',due?due+' případů na dnešek':'Procvičování bez limitu','media/case01.png',()=>launch(due?'review':'free',false)]];
+ const items=[['Najdi nález','Označ místo na snímku','media/60a3d5772fe12e8027fb-0.jpg',()=>launch('locate',false)],['Anatomický atlas',atlas.length+' sérií · anatomický test','media/a8-42.jpg',()=>show('atlas')],['Celé série','CT, MR, rekonstrukce a 3D','media/576f926e932b57f7fd3c-2.jpg',()=>show('learn')],[due?'Opakování':'Adaptivní trénink',due?due+' případů na dnešek':levels[levelState(profile.events).level],'media/case01.png',()=>launch(due?'review':'adaptive',false)]];
  for(const [title,sub,img,fn] of items){
   const b=action('',()=>{filterMode=filterRegion='';fn()},'shortcut');
   b.innerHTML='<img alt="" src="'+img+'"><span>'+title+'<small>'+sub+'</small></span><i>›</i>';$('shortcuts').append(b)
@@ -80,6 +82,7 @@ function practice(){
  main.innerHTML='<div class="eyebrow">PROCVIČOVÁNÍ</div><h1>Případy</h1><p class="sub">Trénink je bez limitu. Dnešní nevyřešená výzva zůstává stranou.</p><div class="row"><select aria-label="Modalita" id="mode"><option value="">Všechny modality</option><option>CT</option><option>RTG</option><option>MR</option><option>US</option></select><select id="region" aria-label="Oblast"><option value="">Všechny oblasti</option>'+Object.entries(regions).map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></div><div class="tiles" id="modes"></div>';
  $('mode').value=filterMode;$('region').value=filterRegion;
  $('mode').onchange=$('region').onchange=()=>{filterMode=$('mode').value;filterRegion=$('region').value;practice()};
+ adaptivePanel();
  const descriptions=['Diagnóza vlastními slovy','Klepni do masky nálezu','RTG · podle zdrojového popisu','Jedna ze čtyř odpovědí','Výběr urgentních případů','60 sekund na odpověď','Poslední odpověď byla chybná','Podle intervalů učení','Tvoje uložené případy'];
  Object.entries(modes).forEach(([mode,title],i)=>{
   let pool=deck(mode),n=pool.length;
@@ -94,7 +97,8 @@ function progress(){
  main.innerHTML='<div class="row"><h1>Profil</h1><button id="about">Informace</button></div><h2>Aktivita · 8 týdnů</h2><div class="heat">'+days.map(d=>'<span title="'+d+'" class="'+(activity.has(d)?'lit':'')+'"></span>').join('')+'</div><p class="sub">'+streak+' dní v řadě · '+deck('review',false).length+' k opakování</p><div class="row"><label for="goal">Denní cíl</label><select id="goal">'+[1,3,5,10,20].map(n=>'<option value="'+n+'">'+n+' denně</option>').join('')+'</select></div><div class="card"><div class="row"><b>Úspěšnost podle oblasti</b><select id="period" aria-label="Období"><option value="7">7 dní</option><option value="30">30 dní</option><option value="365">Rok</option></select></div><div id="metrics"></div></div><div id="transfer"></div><div id="old"></div>';
  $('about').onclick=()=>show('info');$('goal').value=profile.goal;$('goal').onchange=()=>{profile.goal=+$('goal').value;storeProfile()};
  function metrics(){
-  const ev=profile.events.filter(e=>e.date>=shiftDay(today,1-Number($('period').value)));
+  const cutoff=shiftDay(today,1-Number($('period').value));
+  const ev=profile.events.filter(e=>e.date>=cutoff);
   $('metrics').innerHTML=Object.entries(regions).map(([region,title])=>{
    const list=ev.filter(x=>x.region===region),n=list.length,w=list.filter(x=>x.result===1).length;
    return '<div class="row metric"><span>'+title+'</span><small>'+w+' / '+n+'</small><b>'+(n?Math.round(w/n*100)+' %':'—')+'</b></div>'
@@ -112,9 +116,15 @@ function progress(){
  const old=$('old');old.innerHTML='<h2>Denní výzvy</h2>';
  const list=Object.entries(historyDB).filter(([,r])=>r.result).sort(([a],[b])=>b.localeCompare(a));
  if(!list.length)old.innerHTML+='<p class="sub">Zde uvidíš dokončené denní výzvy.</p>';
- for(const [date,r] of list){const f=cases.find(x=>x.id===r.id);if(f)old.append(action(date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,r,true)},'option'))}
+ const more=action('Další výzvy',()=>renderDays(),'link');old.append(more);
+ let start=0;
+ function renderDays(){
+ for(const [date,r] of list.slice(start,start+25)){const f=byId.get(r.id);if(f)more.before(action(date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,r,true)},'option'))}
+ start+=25;more.hidden=start>=list.length
+ }
+ renderDays();
  old.insertAdjacentHTML('beforeend','<h2>Nedávný trénink</h2>');
- for(const e of profile.events.filter(e=>e.mode!=='daily').slice(-15).reverse()){const f=cases.find(x=>x.id===e.id);if(f)old.append(action((e.result===1?'✓ ':'× ')+e.date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,e,true)},'option'))}
+ for(const e of profile.events.filter(e=>e.mode!=='daily').slice(-15).reverse()){const f=byId.get(e.id);if(f)old.append(action((e.result===1?'✓ ':'× ')+e.date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,e,true)},'option'))}
 }
 const irCards=[
  ['Angiografie','Co znázorňuje arteriografie?','Průsvit tepen po podání kontrastní látky.','angiography'],

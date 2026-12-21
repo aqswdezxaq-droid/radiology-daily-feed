@@ -21,6 +21,7 @@ jobs:
       - run: python3 discover.py
         env:
           MSD_LIMIT: '40'
+      - run: python3 catalog.py
       - run: python3 agent.py
         env:
           REQUEST_LIMIT: '25'

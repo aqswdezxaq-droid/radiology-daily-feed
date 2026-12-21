@@ -37,3 +37,11 @@ In Studium, tap while browsing to pin a voxel. Changing planes keeps that coordi
 Studium groups CT with source slice spacing up to 1.3 mm. Spacing refers to the source voxel grid. Slice thickness is not inferred. New complete volumes include lung_022 (MSD), VSD001-2 (cadaveric knees), amos_0351 (abdomen) and pancreas_127 (MSD). Five additional MSD challenges include pancreas_127. The latter is also in the atlas. See docs/credits.html for licenses and attribution. Opening a full dataset from the atlas preserves the chosen structure outside test mode.
 
 Each new CT image is ordered in independent gzip chunks of up to 48 axial planes. Each chunk has a compressed byte count and SHA-256 in series.json. Chunks decode sequentially into a single preallocated little-endian Int16 volume. Full resolution may require several hundred MB of working memory. Browser caches are subject to eviction.
+
+## Web 1.3
+
+Run python3 catalog.py after updating mobile/cases.json. The scheduled job does this automatically. The compatibility file remains available. The website uses a small manifest with shared text and SHA-256 named blocks of up to 256 records. It loads the bundled set first. Validated cloud blocks replace the live index together. The service worker can reuse unchanged blocks. A first visit requires all metadata blocks. Images and large volumes remain on demand.
+
+Případy → Adaptivní trénink offers four choices, then three free-text attempts with optional hints, then two and one without hints. Four unaided successes among the last five distinct adaptive cases at a level promote the learner. Two successive failures on distinct cases lower the level. Weak regions receive higher sampling weights based on the last 40 training events, with a minimum of three relevant results per region. The daily challenge is independent. These are training rules, without clinical difficulty ratings.
+
+Run node test_web.cjs and node test_scale.cjs with Node 22+ and Python 3. The second test uses temporary metadata derived from existing records. It measures uncompressed JSON sizes, local decoding and selection, checks promotion and demotion, and simulates a corrupt incremental update. It never publishes test records.
