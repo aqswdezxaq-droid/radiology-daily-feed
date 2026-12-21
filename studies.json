@@ -3,9 +3,9 @@
     "06_Lung": 1062319104,
     "10_Colon": 2294988800,
     "01_BrainTumour": 88612352,
-    "07_Pancreas": 4368927744
+    "07_Pancreas": 4396576256
   },
-  "turn": 6,
+  "turn": 7,
   "studies": [
     {
       "task": "06_Lung",
@@ -231,9 +231,54 @@
         "reviewer": "MSD 06_Lung"
       },
       "meta": "145cc9c00a53924746b6c358ecb6697c389eca9a5df12731c190a0a4fd9b258b"
+    },
+    {
+      "task": "07_Pancreas",
+      "start": 4368928256,
+      "size": 27647626,
+      "film": {
+        "file": "r385d26c98a9b.vol",
+        "digest": "440c6132b8a2d1018ef46166f06b644c51522bb7451166e5d6fab5ac64fe75cf",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Pancreatic tumour",
+          "Nádor pankreatu"
+        ],
+        "teaching": [
+          "Review the pancreatic contour and the duct in relation to the marked lesion.",
+          "Porovnej konturu pankreatu a průběh vývodu s polohou označené léze."
+        ],
+        "synonyms": [
+          "pancreatic cancer",
+          "karcinom pankreatu",
+          "nádor slinivky",
+          "tumor pankreatu",
+          "carcinoma pancreatis",
+          "tumor pankreatu",
+          "nádor pankreatu",
+          "tumor slinivky",
+          "pankreatický tumor",
+          "pancreatic tumor"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · pancreas_103 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 07_Pancreas"
+      },
+      "meta": "08952319f344d251cd74051307c03648d5cf195488544e9b3de4b635c6e83f66"
     }
   ],
   "quarantine": [],
-  "requests": 11,
-  "checked": "2026-12-21T19:42:34Z"
+  "requests": 6,
+  "checked": "2026-12-21T20:03:09Z"
 }
