@@ -27,3 +27,7 @@ Six complete research volumes are in docs/series, independently gzip compressed.
 Browser storage is device-specific. Notes, saved items and results do not leave the browser automatically. Backups contain the user's notes and history. Use a unique passphrase and keep the exported file private. The backup format contains a four-byte ALF1 header, random 16-byte salt, 12-byte IV and Web Crypto AES-GCM ciphertext including the authentication tag. Key derivation uses PBKDF2-SHA256 with 600000 iterations. This protects the exported file only. Local browser storage is not encrypted by the app. No account or patient data should be entered. Cloud catalogue updates are independent of browser data.
 
 Run node test_web.cjs with Node 22+ at the repo root and python3 -B test_agent.py before release. Local previews require a localhost HTTP server. The web app uses native canvas, DecompressionStream and Web Crypto. Visited assets may be cached subject to browser quotas. No offline guarantee applies to uncached files.
+
+## Web 1.1
+
+In Studium, tap while browsing to pin a voxel. Changing planes keeps that coordinate. The cyan cursor follows the active slice. Reset clears the marker. The image box uses physical dimensions and the raster fills that box, including in MR comparison. Overlays use display coordinates, while measurements use original voxel coordinates and spacing. Through-plane detail is limited by the acquisition. This release reuses the existing browser cache for the large series.

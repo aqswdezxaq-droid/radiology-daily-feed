@@ -27,3 +27,37 @@ for(const v of data('docs/series.json')){
  }
 }
 check(`(async()=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await archiveKey('test only 123456',salt);const a={name:'AES-GCM',iv};const buf=await crypto.subtle.encrypt(a,key,new TextEncoder().encode('test'));assert.equal(new TextDecoder().decode(await crypto.subtle.decrypt(a,key,buf)),'test');new Uint8Array(buf)[0]^=1;await assert.rejects(crypto.subtle.decrypt(a,key,buf));console.log('PASS',pool.length,'cases, offline volume hashes, lengths, MPR, daily rotation, reviews, angles, backup roundtrip and tamper rejection')})()`)
+
+// Physical aspect, orientation and shared cursor on a deliberately asymmetric grid.
+check(`{
+ const grid={shape:[7,5,4],spacing:[0.5,1.5,5],peaks:[2]};
+ const ratios=[3.5/7.5,3.5/20,7.5/20];
+ for(let p=0;p<3;p++){
+  const [w,h]=mprSize(grid,p,390,300);
+  assert(Math.abs(w/h-ratios[p])<1e-10);
+  for(let z=0;z<4;z++)for(let y=0;y<5;y++)for(let x=0;x<7;x++){
+   const point=[x,y,z],uvw=planePoint(grid.shape,p,point);
+   assert.deepEqual(uvw,[[x,y,z],[x,3-z,y],[y,3-z,x]][p]);
+   const [u,v,k]=uvw;
+   assert.deepEqual(voxelAt(grid.shape,p,k,u,v),point);
+   assert.equal(offsetFor(grid.shape,p,k,u,v),z*35+y*7+x)
+  }
+ }
+ const mask=new Uint8Array(140);mask[70]=mask[104]=1;
+ const [x,y,z]=focusVoxel(grid,mask,0);
+ assert.equal(mask[z*35+y*7+x],1);
+}`);
+assert.match(load('docs/style.css'),/#viewport #scan,#compare canvas\{object-fit:fill/);
+for(const v of data('docs/series.json')){
+ const file='docs/series/'+v.mask[0]+'.bin';
+ ctx.hdr=v;ctx.seg=zlib.gunzipSync(fs.readFileSync(file));
+ check(`for(const id of hdr.labels){
+  const pt=focusVoxel(hdr,seg,id);
+  for(let p=0;p<3;p++){
+   const [x,y,k]=planePoint(hdr.shape,p,pt);
+   const label=seg[offsetFor(hdr.shape,p,k,x,y)];
+   assert(id?label===id:label>0,hdr.source+' label '+id)
+  }
+ }`)
+}
+console.log('PASS physical ratios, shared focus and real mask alignment in all planes');
