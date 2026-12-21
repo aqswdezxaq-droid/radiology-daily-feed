@@ -1,0 +1,68 @@
+{
+  "cursor": {
+    "06_Lung": 977830912,
+    "10_Colon": 2265225728,
+    "01_BrainTumour": 79377408,
+    "07_Pancreas": 4346322432
+  },
+  "turn": 2,
+  "studies": [
+    {
+      "task": "06_Lung",
+      "start": 893438464,
+      "size": 84392021,
+      "film": {
+        "file": "r2c41a68352dc.vol",
+        "digest": "af271c14d525506bc695a5f91746618956a32c58e47dba8d326e63d8c385a3a0",
+        "mode": "CT",
+        "history": [
+          "Chest CT. Review both lungs in lung and soft-tissue windows.",
+          "CT hrudníku. Prohlédni obě plíce v plicním a měkkotkáňovém okně."
+        ],
+        "diagnosis": [
+          "Lung cancer",
+          "Karcinom plic"
+        ],
+        "teaching": [
+          "Locate the primary lesion in the reference mask. Compare the lung and mediastinal windows.",
+          "Lokalizuj primární lézi pomocí referenční masky. Srovnej plicní a mediastinální okno."
+        ],
+        "synonyms": [
+          "plicní karcinom",
+          "karcinom plíce",
+          "bronchogenní karcinom",
+          "karcinom bronchu",
+          "bronchogenní ca",
+          "NSCLC",
+          "nemalobuněčný karcinom plic",
+          "non-small cell lung cancer",
+          "pulmonary carcinoma",
+          "carcinoma pulmonis",
+          "rakovina plic",
+          "ca plic",
+          "primární karcinom plic"
+        ],
+        "region": "Thorax",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · lung_096 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The reference mask identifies the primary lung tumour. It does not label every opacity. The cohort has non-small cell cancer. Histology cannot be established from the scan alone.",
+          "Referenční maska vyznačuje primární plicní nádor. Další opacity nemusí být označeny. Soubor zahrnuje nemalobuněčné karcinomy. Histologický typ nelze určit jen z CT."
+        ],
+        "reviewer": "MSD 06_Lung"
+      },
+      "meta": "b0727f5546a017254a2b47bcc96488e3ff6ef7e676846112dc7084a579a39def"
+    }
+  ],
+  "quarantine": [
+    {
+      "task": "01_BrainTumour",
+      "pos": 79377408,
+      "error": "ValueError missing mask"
+    }
+  ],
+  "requests": 14,
+  "checked": "2026-12-21T09:35:35Z"
+}
