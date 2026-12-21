@@ -3,9 +3,9 @@
     "06_Lung": 977830912,
     "10_Colon": 2265225728,
     "01_BrainTumour": 79377408,
-    "07_Pancreas": 4346322432
+    "07_Pancreas": 4368927744
   },
-  "turn": 2,
+  "turn": 3,
   "studies": [
     {
       "task": "06_Lung",
@@ -54,6 +54,51 @@
         "reviewer": "MSD 06_Lung"
       },
       "meta": "b0727f5546a017254a2b47bcc96488e3ff6ef7e676846112dc7084a579a39def"
+    },
+    {
+      "task": "07_Pancreas",
+      "start": 4346322944,
+      "size": 22604491,
+      "film": {
+        "file": "r8223b460d8f3.vol",
+        "digest": "b5b74bf97cdc863f861e82db6f6c3e2965d29bd69ae5e58df61bf603a6cb5478",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Pancreatic tumour",
+          "Nádor pankreatu"
+        ],
+        "teaching": [
+          "Review the pancreatic contour and the duct in relation to the marked lesion.",
+          "Porovnej konturu pankreatu a průběh vývodu s polohou označené léze."
+        ],
+        "synonyms": [
+          "pancreatic cancer",
+          "karcinom pankreatu",
+          "nádor slinivky",
+          "tumor pankreatu",
+          "carcinoma pancreatis",
+          "tumor pankreatu",
+          "nádor pankreatu",
+          "tumor slinivky",
+          "pankreatický tumor",
+          "pancreatic tumor"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · pancreas_160 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 07_Pancreas"
+      },
+      "meta": "4adb3140c7740f5643236caddfbb74c511c2f4df77f5e80fcc6f6835bee333a7"
     }
   ],
   "quarantine": [
@@ -63,6 +108,6 @@
       "error": "ValueError missing mask"
     }
   ],
-  "requests": 14,
-  "checked": "2026-12-21T09:35:35Z"
+  "requests": 5,
+  "checked": "2026-12-21T09:40:33Z"
 }
