@@ -15,3 +15,15 @@ The worker makes no paid API requests. Use standard hosted Linux runners in publ
 ## Mobile study plates
 
 The mobile/ directory contains selected axial sections and a colour overlay for each accepted MSD pair. The source credit, original study identifier, paper and licence are recorded per entry in mobile/cases.json. Sections are windowed and JPEG encoded. Adapted MSD previews and masks retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are for education only. Diagnostic interpretation requires the original studies and professional review.
+
+## Web 1.0
+
+Open https://aqswdezxaq-droid.github.io/radiology-daily-feed/ in Safari or a desktop browser. On iPhone, use Share → Add to Home Screen. The web application is for noncommercial education only. Asset licences and adaptations are listed in [credits](docs/credits.html), the individual case references, and the interventional gallery. No uploaded patient data is accepted. Public examples can contain pathology. Normal means that the named source explicitly labelled the particular exam as normal.
+
+One case is reserved for each active Prague date. Practice uses a separate pool, excluding an open daily case. Case localisation compares the tapped pixel with a binary PNG made from the original mask on the designated section. MR targets include all nonzero annotated components. Points outside the annotation are scored as misses even if another finding exists. The four-choice exercise uses diagnoses from other examples as distractors, not a medical differential. Interventional cards refer to CIRSE patient information.
+
+Six complete research volumes are in docs/series, independently gzip compressed. Geometry is canonical, with increasing array coordinates toward patient left, posterior and superior. The client verifies SHA-256 and length before displaying the data. The orthogonal reformats use source voxel spacing. The point intensity is not a calibrated clinical HU measurement. The rotatable previews are subsampled boundary projections of the segmentation masks and are unsuitable for planning or geometry measurements.
+
+Browser storage is device-specific. Notes, saved items and results do not leave the browser automatically. Backups contain the user's notes and history. Use a unique passphrase and keep the exported file private. The backup format contains a four-byte ALF1 header, random 16-byte salt, 12-byte IV and Web Crypto AES-GCM ciphertext including the authentication tag. Key derivation uses PBKDF2-SHA256 with 600000 iterations. This protects the exported file only. Local browser storage is not encrypted by the app. No account or patient data should be entered. Cloud catalogue updates are independent of browser data.
+
+Run node test_web.cjs with Node 22+ at the repo root and python3 -B test_agent.py before release. Local previews require a localhost HTTP server. The web app uses native canvas, DecompressionStream and Web Crypto. Visited assets may be cached subject to browser quotas. No offline guarantee applies to uncached files.

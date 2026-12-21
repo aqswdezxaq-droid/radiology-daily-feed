@@ -1,0 +1,205 @@
+'use strict';
+let countdown,filterMode='',filterRegion='',lastId='',profile={events:[],saved:{},notes:{},cards:{},goal:3};
+try{Object.assign(profile,JSON.parse(localStorage.getItem('alfirus-training')||'{}'))}catch{}
+const modes={free:'Volný trénink',locate:'Najdi nález',binary:'Norma, nebo patologie?',choices:'Výběr diagnózy',urgent:'Akutní nálezy',timed:'Na čas',mistakes:'Oprava chyb',review:'Opakování',saved:'Oblíbené'};
+const regions={Thorax:'Hrudník',Abdomen:'Břicho',Spine:'Páteř',CNS:'Mozek'};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const shiftDay=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+function storeProfile(){try{localStorage.setItem('alfirus-training',JSON.stringify(profile))}catch{persist=false}}
+function action(name,fn,cls=''){let b=document.createElement('button');b.textContent=name;b.onclick=fn;b.className=cls;return b}
+function track(f,mode,result){
+ const time=Date.now();
+ profile.events.push({time,date:today,id:f.id,result,mode,region:f.region,type:f.mode});
+ const stage=result>0?Math.min(5,(profile.cards[f.id]?.stage||0)+1):0;
+ profile.cards[f.id]={stage,due:shiftDay(today,[1,2,4,8,16,32][stage]),result,time};
+ storeProfile()
+}
+function runStats(){
+ const activity=new Set(profile.events.map(e=>e.date));for(const [d,r] of Object.entries(historyDB))if(r.result)activity.add(d);
+ let n=0,d=activity.has(today)?today:shiftDay(today,-1);
+ while(activity.has(d)){n++;d=shiftDay(d,-1)}
+ return {activity,streak:n,count:profile.events.filter(e=>e.date===today).length}
+}
+function deck(mode,filtered=true){
+ return cases.filter(f=>{
+  if(filtered&&((filterMode&&filterMode!==f.mode)||(filterRegion&&filterRegion!==f.region)))return false;
+  if(historyDB[today]?.id===f.id&&!historyDB[today].result)return false;
+  const card=profile.cards[f.id];
+  switch(mode){
+   case 'locate':return !!f.target;
+   case 'binary':return f.mode==='RTG';
+   case 'urgent':return ['case01.png','case04.jpg','case05.jpg','case08.png','case10.jpg','case11.jpg'].includes(f.file);
+   case 'mistakes':return card?.result===-1;
+   case 'review':return card?.due<=today;
+   case 'saved':return profile.saved[f.id];
+   default:return true
+  }
+ })
+}
+function launch(mode,filtered=true,forced){
+ const list=deck(mode,filtered);
+ if(!list.length&&!forced){show('practice');return}
+ let candidates=list.filter(f=>f.id!==lastId);
+ if(!candidates.length)candidates=list;
+ if(mode==='binary'){
+  const normal=Math.random()<0.5;const group=list.filter(f=>!!f.normal===normal);
+  if(group.length)candidates=group
+ }
+ const recent=profile.events.filter(e=>e.mode===mode).map(e=>e.id);
+ const seen=new Set(recent.slice(-Math.max(1,list.length-1)));
+ const f=forced||shuffle(candidates).sort((a,b)=>Number(seen.has(a.id))-Number(seen.has(b.id)))[0];
+ lastId=f.id;
+ page='practice';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===page));
+ present(f,{id:f.id,result:0,tries:[]},false,mode)
+}
+function solutionTools(f,mode,el){
+ const panel=document.createElement('div');panel.className='card';
+ const star=action('',()=>{profile.saved[f.id]=!profile.saved[f.id];storeProfile();label()});
+ function label(){star.textContent=profile.saved[f.id]?'★ Uloženo':'☆ Uložit'}
+ label();panel.append(star);
+ const notes=document.createElement('textarea');notes.rows=3;notes.maxLength=2000;notes.placeholder='Soukromá poznámka k učení · bez osobních údajů';notes.value=profile.notes[f.id]||'';
+ notes.oninput=()=>{profile.notes[f.id]=notes.value;storeProfile()};panel.append(notes);
+ if(seriesTitles[f.id])panel.append(action('Prohlédnout celou sérii',()=>openSeries(f.id)));
+ if(mode&&deck(mode).length)panel.append(action('Další případ →',()=>launch(mode),'primary'));
+ panel.append(action('Zvolit trénink',()=>show('practice'),'link'));el.append(panel)
+}
+function home(){
+ const {count,streak}=runStats(),daily=dailyRecord(),f=cases.find(x=>x.id===daily?.id);
+ if(!f){main.innerHTML='<h1>Denní výzva</h1><p>Čekáme na nové případy nebo na spojení s katalogem.</p>';main.append(action('Otevřít trénink',()=>show('practice'),'primary'));return}
+ const due=deck('review',false).length;
+ main.innerHTML='<div class="pagehead"><div><div class="eyebrow">MŮJ PŘEHLED</div><h1>Radiologie</h1></div><span class="tag">'+streak+' dní v řadě</span></div><div class="homegrid"><section><div class="hero"><img alt="" src="'+esc(f.base+f.images[f.focus][0])+'"><div class="herotext"><span class="eyebrow">'+esc(f.mode)+' &nbsp; / &nbsp; '+(daily?.result?'SPLNĚNO':'DNES')+'</span><h2>Denní výzva</h2><p>'+esc(f.history[1])+'</p><button class="primary" id="today">'+(daily?.result?'Zobrazit řešení':daily?.tries.length?'Pokračovat':'Otevřít případ')+' →</button></div></div><div class="card"><div class="row"><b>Dnešní cíl</b><span>'+count+' / '+profile.goal+'</span></div><progress max="'+profile.goal+'" value="'+Math.min(count,profile.goal)+'"></progress><small>'+cases.length+' případů v katalogu · '+due+' k opakování</small></div></section><section><div class="row"><h2>Trénink</h2><button class="link" id="all">Všechny režimy →</button></div><div id="shortcuts"></div></section></div><p class="sub">Pouze pro výuku · Nepoužívej ke klinické diagnostice.</p>';
+ $('today').onclick=()=>show('quiz');$('all').onclick=()=>show('practice');
+ const items=[['Najdi nález','Označ místo na snímku','media/60a3d5772fe12e8027fb-0.jpg',()=>launch('locate',false)],['Anatomický atlas','10 sérií · anatomický test','media/a8-42.jpg',()=>show('atlas')],['Celé série','CT, MR, rekonstrukce a 3D','media/576f926e932b57f7fd3c-2.jpg',()=>show('learn')],[due?'Opakování':'Volný trénink',due?due+' případů na dnešek':'Procvičování bez limitu','media/case01.png',()=>launch(due?'review':'free',false)]];
+ for(const [title,sub,img,fn] of items){
+  const b=action('',()=>{filterMode=filterRegion='';fn()},'shortcut');
+  b.innerHTML='<img alt="" src="'+img+'"><span>'+title+'<small>'+sub+'</small></span><i>›</i>';$('shortcuts').append(b)
+ }
+}
+function practice(){
+ main.innerHTML='<div class="eyebrow">PROCVIČOVÁNÍ</div><h1>Případy</h1><p class="sub">Trénink je bez limitu. Dnešní nevyřešená výzva zůstává stranou.</p><div class="row"><select aria-label="Modalita" id="mode"><option value="">Všechny modality</option><option>CT</option><option>RTG</option><option>MR</option><option>US</option></select><select id="region" aria-label="Oblast"><option value="">Všechny oblasti</option>'+Object.entries(regions).map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></div><div class="tiles" id="modes"></div>';
+ $('mode').value=filterMode;$('region').value=filterRegion;
+ $('mode').onchange=$('region').onchange=()=>{filterMode=$('mode').value;filterRegion=$('region').value;practice()};
+ const descriptions=['Diagnóza vlastními slovy','Klepni do masky nálezu','RTG · podle zdrojového popisu','Jedna ze čtyř odpovědí','Výběr urgentních případů','60 sekund na odpověď','Poslední odpověď byla chybná','Podle intervalů učení','Tvoje uložené případy'];
+ Object.entries(modes).forEach(([mode,title],i)=>{
+  let pool=deck(mode),n=pool.length;
+  if(mode==='binary'&&(!pool.some(x=>x.normal)||!pool.some(x=>!x.normal)))n=0;
+  let btn=action('',()=>launch(mode),'tile');btn.disabled=!n;
+  btn.innerHTML='<span class="row">'+title+' <span class="tag">'+n+'</span></span><small>'+descriptions[i]+'</small>';$('modes').append(btn)
+ })
+}
+function progress(){
+ const {activity,streak}=runStats();
+ const days=Array.from({length:56},(_,i)=>shiftDay(today,i-55));
+ main.innerHTML='<div class="row"><h1>Profil</h1><button id="about">Informace</button></div><h2>Aktivita · 8 týdnů</h2><div class="heat">'+days.map(d=>'<span title="'+d+'" class="'+(activity.has(d)?'lit':'')+'"></span>').join('')+'</div><p class="sub">'+streak+' dní v řadě · '+deck('review',false).length+' k opakování</p><div class="row"><label for="goal">Denní cíl</label><select id="goal">'+[1,3,5,10,20].map(n=>'<option value="'+n+'">'+n+' denně</option>').join('')+'</select></div><div class="card"><div class="row"><b>Úspěšnost podle oblasti</b><select id="period" aria-label="Období"><option value="7">7 dní</option><option value="30">30 dní</option><option value="365">Rok</option></select></div><div id="metrics"></div></div><div id="transfer"></div><div id="old"></div>';
+ $('about').onclick=()=>show('info');$('goal').value=profile.goal;$('goal').onchange=()=>{profile.goal=+$('goal').value;storeProfile()};
+ function metrics(){
+  const ev=profile.events.filter(e=>e.date>=shiftDay(today,1-Number($('period').value)));
+  $('metrics').innerHTML=Object.entries(regions).map(([region,title])=>{
+   const list=ev.filter(x=>x.region===region),n=list.length,w=list.filter(x=>x.result===1).length;
+   return '<div class="row metric"><span>'+title+'</span><small>'+w+' / '+n+'</small><b>'+(n?Math.round(w/n*100)+' %':'—')+'</b></div>'
+  }).join('')
+ }
+ $('period').onchange=metrics;metrics();transfer();
+ const due=deck('review',false),wrong=deck('mistakes',false);
+ const plan=document.createElement('div');plan.className='card';plan.innerHTML='<h2>Plán na dnešek</h2>';
+ const weak=Object.keys(regions).map(key=>{const e=profile.events.filter(x=>x.region===key);return [key,e.filter(x=>x.result>0).length/(e.length||1),e.length]}).filter(a=>a[2]>=3).sort((a,b)=>a[1]-b[1])[0];
+ const next=due.length?'review':wrong.length?'mistakes':'free';
+ const focus=next==='free'&&weak&&deck('free',false).some(x=>x.region===weak[0])?weak[0]:'';
+ plan.append(action(next==='review'?'Zopakovat naplánované případy':next==='mistakes'?'Procvičit poslední chyby':focus?'Procvičit oblast · '+regions[focus]:'Začít trénink',()=>{filterMode='';filterRegion=focus;launch(next)},'primary'));
+ plan.insertAdjacentHTML('beforeend','<p class="sub">Po chybě za den, po správných odpovědích za 2, 4, 8, 16 a 32 dní. Doporučení oblasti vychází alespoň ze tří odpovědí.</p>');
+ $('transfer').before(plan);
+ const old=$('old');old.innerHTML='<h2>Denní výzvy</h2>';
+ const list=Object.entries(historyDB).filter(([,r])=>r.result).sort(([a],[b])=>b.localeCompare(a));
+ if(!list.length)old.innerHTML+='<p class="sub">Zde uvidíš dokončené denní výzvy.</p>';
+ for(const [date,r] of list){const f=cases.find(x=>x.id===r.id);if(f)old.append(action(date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,r,true)},'option'))}
+ old.insertAdjacentHTML('beforeend','<h2>Nedávný trénink</h2>');
+ for(const e of profile.events.filter(e=>e.mode!=='daily').slice(-15).reverse()){const f=cases.find(x=>x.id===e.id);if(f)old.append(action((e.result===1?'✓ ':'× ')+e.date+' · '+f.diagnosis[1],()=>{window.scrollTo(0,0);present(f,e,true)},'option'))}
+}
+const irCards=[
+ ['Angiografie','Co znázorňuje arteriografie?','Průsvit tepen po podání kontrastní látky.','angiography'],
+ ['Biopsie','Co se získává při biopsii pod obrazovou kontrolou?','Vzorek tkáně z cílové oblasti pro další vyšetření.','biopsy'],
+ ['Embolizace','Jaký je cíl embolizace při krvácení?','Uzavření cévy zásobující místo krvácení.','embolization-for-bleeding'],
+ ['TIPS','Které dva žilní systémy TIPS propojuje?','Portální a systémový žilní oběh přes spojku uvnitř jater.','transjugular-intrahepatic-portosystemic-shunt-tips'],
+ ['EVAR','Kterou oblast aorty řeší EVAR v této lekci?','Břišní aortu. Stentgraft odvádí proud krve mimo vak aneuryzmatu.','endovascular-treatment-of-abdominal-aortic-aneurysms-evar'],
+ ['TEVAR','Kde se používá hrudní stentgraft při TEVAR?','V hrudní aortě. Krytý stent vytváří cestu pro krev v postiženém úseku.','thoracic-endovascular-aortic-repair-tevar'],
+ ['Trombektomie','Co je cílem trombektomie?','Odstranění krevní sraženiny z cévy.','thrombectomy'],
+ ['Drenáž','Co může odvádět perkutánní drenáž?','Tekutinu z cílové kolekce pomocí zavedeného drénu.','drainage'],
+ ['Angioplastika','K čemu slouží balonek při angioplastice?','Rozšíření zúženého úseku cévy.','angioplasty-and-stenting']
+];
+const seriesTitles={'60a3d5772fe12e8027fb':'MR mozku · 4 sekvence','576f926e932b57f7fd3c':'CT břicha · série A','3d19b720576fb007805c':'CT břicha · série B','8494b2f966df93a60252':'CT hrudníku',atlas8:'MR jater · segmenty I–VIII',atlas7:'CT těla · 111 struktur'};
+const seriesSizes=['155 řezů na sekvenci · 8,6 MB','42 řezů · 10,8 MB','51 řezů · 12,3 MB','128 řezů · 36,2 MB','60 řezů · 23,4 MB','544 řezů · 66,4 MB'];
+function learn(){
+ main.innerHTML='<div class="eyebrow">STUDIUM</div><h1>Celé série</h1><p class="sub">Otevři objem ve třech rovinách. Soubory se načtou po výběru. První stažení doporučujeme přes Wi-Fi.</p><div id="series" class="tiles"></div><h2>Intervenční radiologie</h2><p class="sub">Devět studijních karet podle CIRSE · základy výkonů</p><div id="cards"></div><h2>Další výuka</h2><p>'+link('https://radiologyassistant.nl/','The Radiology Assistant')+' · '+link('https://radiopaedia.org/','Radiopaedia')+' · '+link('https://www.cirse.org/patients/general-information/ir-procedures/','CIRSE')+'</p><a href="credits.html">Zdroje snímků a licence</a>';
+ Object.entries(seriesTitles).forEach(([id,t],i)=>{
+  let b=action('',()=>openSeries(id),'tile');b.innerHTML='<span class="row">'+t+' <span class="good">↗</span></span><small>'+seriesSizes[i]+'</small>';$('series').append(b)
+ });
+ vascularGallery();
+ irCards.forEach(([title,q,a,slug],index)=>{
+  const el=document.createElement('details');el.className='lesson';
+  el.innerHTML='<summary>'+String(index+1).padStart(2,'0')+' &nbsp; '+title+'</summary><p>'+q+'</p><details><summary class="good">Odkrýt odpověď</summary><p>'+a+'</p>'+link('https://www.cirse.org/patients/general-information/ir-procedures/'+slug+'/','Zdroj · CIRSE ↗')+'</details>';$('cards').append(el)
+ })
+}
+function download(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function archiveKey(password,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+function transfer(){
+ $('transfer').innerHTML='<details class="card"><summary>Šifrovaná záloha a přenos</summary><p class="sub">Pro přenos mezi prohlížeči ulož soubor a na druhém zařízení ho otevři zde stejným heslem. Heslo nelze obnovit. Při sloučení mají místní poznámky a denní výzvy přednost.</p><input type="password" id="pass" autocomplete="new-password" placeholder="Heslo · alespoň 12 znaků"><p><button id="backup">Uložit zálohu</button> <button id="restore">Sloučit ze souboru</button></p><input hidden type="file" id="file" accept=".alfirus"><small id="msg"></small></details><button class="link" id="reminder">Denní připomínka do kalendáře ↗</button>';
+ $('reminder').onclick=()=>{
+  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//alfirusapp//Study//CS','BEGIN:VEVENT','UID:daily-alfirusapp@aqswdezxaq-droid.github.io','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+shiftDay(today,1).replaceAll('-','')+'T180000','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:alfirusapp · Denní výzva','URL:https://aqswdezxaq-droid.github.io/radiology-daily-feed/','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Denní výzva','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  download(new Blob([text],{type:'text/calendar'}),'alfirusapp.ics')
+ };
+ const input=$('pass'),out=$('msg'),file=$('file');
+ function ok(){if(input.value.length<12){out.textContent='Heslo musí mít alespoň 12 znaků.';return false}return true}
+ $('backup').onclick=async()=>{
+  if(!ok())return;
+  try{
+   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+   const bytes=new TextEncoder().encode(JSON.stringify({profile,historyDB}));
+   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await archiveKey(input.value,salt),bytes);
+   download(new Blob(['ALF1',salt,iv,encrypted]),'studium-'+today+'.alfirus');input.value='';out.textContent='Záloha je připravená.'
+  }catch{out.textContent='Zálohu se nepodařilo vytvořit.'}
+ };
+ $('restore').onclick=()=>{if(ok())file.click()};
+ file.onchange=async()=>{
+  try{
+   const f=file.files[0];if(!f||f.size>5000000)throw Error();
+   const b=new Uint8Array(await f.arrayBuffer());
+   if(new TextDecoder().decode(b.slice(0,4))!=='ALF1')throw Error();
+   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(20,32)},await archiveKey(input.value,b.slice(4,20)),b.slice(32));
+   const {profile:other,historyDB:days}=JSON.parse(new TextDecoder().decode(data));
+   const valid=id=>/^[a-f0-9]{20}$/.test(id),date=d=>/^\d{4}-\d\d-\d\d$/.test(d);
+   if(!other.events.every(e=>valid(e.id)&&date(e.date)&&Number.isSafeInteger(e.time)&&[-1,1].includes(e.result))||!Object.entries(days).every(([d,r])=>date(d)&&valid(r.id)&&Array.isArray(r.tries)&&[-1,0,1].includes(r.result)))throw Error();
+   for(const map of [other.notes,other.saved,other.cards])if(!Object.keys(map).every(valid))throw Error();
+   const cards={...profile.cards};
+   for(const [id,c] of Object.entries(other.cards))if(date(c.due)&&Number.isInteger(c.stage)&&c.stage>=0&&c.stage<=5&&(!cards[id]||cards[id].time<c.time))cards[id]=c;
+   if(!confirm('Sloučit studijní výsledky a poznámky z této zálohy?'))return;
+   const events=[...new Map([...other.events,...profile.events].map(e=>[e.id+':'+e.time,e])).values()].sort((a,b)=>a.time-b.time);
+   profile={...profile,events,cards,notes:{...other.notes,...profile.notes},saved:{...other.saved,...profile.saved}};
+   historyDB={...days,...historyDB};save();storeProfile();show('progress')
+  }catch{out.textContent='Nesprávné heslo nebo neplatná záloha.'}
+  finally{input.value='';file.value=''}
+ }
+}
+function vascularGallery(){
+ const data=[
+ ['Aneuryzma mozkové tepny','Angiografie','Lucien Monfils','Aneurysem.jpg'],
+ ['Plicní embolie','CT rekonstrukce','James Heilman, MD','PE2011.png'],
+ ['Sedlová plicní embolie','CT · bifurkace plicnice','James Heilman, MD','SaddlePE.PNG'],
+ ['Disekce sestupné aorty · Stanford B','Kontrastní CT · dvě roviny','JasonRobertYoungMD','Descending_(Type_B_Stanford)_Aortic_Dissection.PNG']
+ ];
+ const section=document.createElement('section');
+ $('cards').before(section);
+ section.innerHTML='<h2>Cévní galerie</h2><p class="sub">Označené výukové ilustrace · přibliž dvěma prsty</p><select aria-label="Cévní nález" id="vascular">'+data.map((r,i)=>'<option value="'+i+'">'+r[0]+'</option>').join('')+'</select><div id="irframe"></div><small id="irsource"></small><h2>Studijní karty</h2>';
+ function repaint(){
+  const i=+$('vascular').value;
+  const [title,subtitle,author,source]=data[i],version=i===3?'4.0':'3.0';
+  $('irframe').innerHTML=frame;
+  viewer(1,0,()=>['media/ir'+i+'.png',subtitle]);
+  $('irsource').innerHTML=link('https://commons.wikimedia.org/wiki/File:'+source,author)+' · '+link('https://creativecommons.org/licenses/by-sa/'+version+'/','CC BY-SA '+version)+' · převod do PNG bez metadat'
+ }
+ $('vascular').onchange=repaint;repaint()
+}
