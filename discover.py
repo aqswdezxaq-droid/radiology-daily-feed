@@ -68,7 +68,7 @@ def candidate(task,pos):
     else: raise Rejected('missing mask',pos)
     raw=b''.join(read(task,first+j,min(n-j,12000000)) for j in range(0,n,12000000))
     try:
-        return pos,pack(task,name[:-7],first,raw,mask)
+        return pos,(*pack(task,name[:-7],first,raw,mask), raw)
     except ValueError as exc:
         raise Rejected(str(exc),pos) from exc
 
@@ -118,9 +118,11 @@ def run():
         try:
             end,result=candidate(task,pos)
             if result:
-                item,prefix=result
+                item,prefix,raw=result
                 name=item['film']['file']
                 if not any(r['film']['file']==name for r in state['studies']):
+                    from mobile import publish
+                    publish(item,prefix,raw)
                     (folder/(name+'.meta')).write_bytes(prefix)
                     state['studies'].append(item)
                     print('Accepted',item['film']['credit'],flush=True)

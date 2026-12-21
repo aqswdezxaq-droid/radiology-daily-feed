@@ -11,3 +11,7 @@ Antonelli et al., [The Medical Segmentation Decathlon](https://www.nature.com/ar
 Only source-labelled benchmark studies in four predefined tasks qualify. Answer terms describe the dataset target, without patient histories or independent diagnosis. Validation covers the pinned licence manifest, training pair, mask classes, affine agreement, image encoding, target presence, checksums and duplicate source files. It cannot certify clinical accuracy. The source collections are finite. Failed checks are recorded for investigation. Use only for education. Do not rely on these images or answers for medical decisions.
 
 The worker makes no paid API requests. Use standard hosted Linux runners in public repositories only. Keep write access restricted. Inspect the Actions log and studies.json for failures.
+
+## Mobile study plates
+
+The mobile/ directory contains selected axial sections and a colour overlay for each accepted MSD pair. The source credit, original study identifier, paper and licence are recorded per entry in mobile/cases.json. Sections are windowed and JPEG encoded. Adapted MSD previews and masks retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are for education only. Diagnostic interpretation requires the original studies and professional review.
