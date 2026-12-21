@@ -13,6 +13,8 @@ def export(film,h,mask,frames,dest):
     name=film['digest'][:20]
     center=h['peaks'][0]
     assert mask[center].any()
+    target=name+'-target.png'
+    Image.fromarray((mask[center]>0).astype('u1')*255).save(dest/target)
     files=[]
     soft=[]
     for i,vol in enumerate(frames):
@@ -32,7 +34,7 @@ def export(film,h,mask,frames,dest):
                 layer=img.convert('RGB')
                 layer.paste((50,235,195),mask=Image.fromarray((mask[z]>0).astype('u1')*105))
                 layer.save(dest/(name+'-m.jpg'),quality=92)
-    return dict(film,soft=soft,id=name,images=files,focus=selected,overlay=name+'-m.jpg')
+    return dict(film,target=target,soft=soft,id=name,images=files,focus=selected,overlay=name+'-m.jpg')
 
 def from_pair(item,prefix,raw,dest):
     f=item['film']
