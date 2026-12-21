@@ -31,3 +31,9 @@ Run node test_web.cjs with Node 22+ at the repo root and python3 -B test_agent.p
 ## Web 1.1
 
 In Studium, tap while browsing to pin a voxel. Changing planes keeps that coordinate. The cyan cursor follows the active slice. Reset clears the marker. The image box uses physical dimensions and the raster fills that box, including in MR comparison. Overlays use display coordinates, while measurements use original voxel coordinates and spacing. Through-plane detail is limited by the acquisition. This release reuses the existing browser cache for the large series.
+
+## Web 1.2
+
+Studium groups CT with source slice spacing up to 1.3 mm. Spacing refers to the source voxel grid. Slice thickness is not inferred. New complete volumes include lung_022 (MSD), VSD001-2 (cadaveric knees), amos_0351 (abdomen) and pancreas_127 (MSD). Five additional MSD challenges include pancreas_127. The latter is also in the atlas. See docs/credits.html for licenses and attribution. Opening a full dataset from the atlas preserves the chosen structure outside test mode.
+
+Each new CT image is ordered in independent gzip chunks of up to 48 axial planes. Each chunk has a compressed byte count and SHA-256 in series.json. Chunks decode sequentially into a single preallocated little-endian Int16 volume. Full resolution may require several hundred MB of working memory. Browser caches are subject to eviction.

@@ -164,9 +164,9 @@ const titles=['Játra · segmenty I–VIII','CT těla · 111 struktur','Břicho 
 function anatomy(){
  const a=atlas[selected];let id=0,visible=true,testing=false;
  const opts=a.ids.map(k=>'<option value="'+k+'">'+esc(a.names[k])+'</option>').join('');
- main.innerHTML='<div class="row"><h1>Atlas</h1><button id="test">Vyzkoušet se</button></div><p><select aria-label="Oblast" id="area">'+titles.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></p>'+frame+'<div class="row controls"><select aria-label="Struktura" id="organ">'+opts+'</select><button id="toggle">Skrýt</button></div><p id="status" class="sub"></p><small>'+a.shape.slice(0,2).join(' × ')+' px · '+a.slices.length+' vybraných řezů · '+esc(a.key)+'</small>';
+ main.innerHTML='<div class="row"><h1>Atlas</h1><button id="test">Vyzkoušet se</button></div><p><select aria-label="Oblast" id="area">'+atlas.map((entry,i)=>'<option value="'+i+'">'+esc(entry.title||titles[i])+'</option>').join('')+'</select></p>'+frame+'<div class="row controls"><select aria-label="Struktura" id="organ">'+opts+'</select><button id="toggle">Skrýt</button></div><p id="status" class="sub"></p><small>'+a.shape.slice(0,2).join(' × ')+' px · '+a.slices.length+' vybraných řezů · '+esc(a.key)+'</small>';
  $('status').insertAdjacentHTML('afterend','<div id="atlasLinks"></div>');
- if(a.i===7||a.i===8)$('atlasLinks').append(action('Celý objem · MPR a 3D',()=>openSeries('atlas'+a.i),'primary'));
+ if(seriesTitles['atlas'+a.i])$('atlasLinks').append(action('Celý objem · MPR a 3D',()=>openSeries('atlas'+a.i,testing?0:id),'primary'));
  $('organ').parentElement.insertAdjacentHTML('beforebegin','<input type="search" aria-label="Hledat strukturu" id="searchAtlas" placeholder="Hledat v atlasu…">');
  const search=$('searchAtlas');
  search.oninput=()=>{
@@ -184,7 +184,7 @@ function anatomy(){
   return [src+'.jpg',(z+1)+' / '+a.shape[2],src+'.png',visible?id:-1]
  },k=>{if(testing||!a.ids.includes(k))return;search.value='';organ.innerHTML=opts;organ.value=id=k;visible=true;toggle.textContent='Skrýt';v.refresh()});
  function jump(k){id=k;visible=true;v.reset();v.draw(a.slices.indexOf(a.peaks[id]))}
- function ask(){const pool=a.ids.filter(k=>k&&k!==id&&!(k===15&&a.i<2));jump(pool[Math.floor(Math.random()*pool.length)]);organ.value=0;$('status').textContent='Vyber název tyrkysově označené struktury.';toggle.textContent='Ověřit'}
+ function ask(){const pool=a.ids.filter(k=>k&&k!==id&&!(k===15&&(a.i<2||a.i===16)));jump(pool[Math.floor(Math.random()*pool.length)]);organ.value=0;$('status').textContent='Vyber název tyrkysově označené struktury.';toggle.textContent='Ověřit'}
  $('test').onclick=()=>{
   testing=!testing;search.hidden=testing;search.value="";organ.innerHTML=opts;
   $('test').textContent=testing?'Ukončit test':'Vyzkoušet se';
@@ -202,7 +202,7 @@ function anatomy(){
  }
 }
 function info(){
- main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.1</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje šest výukových objemů. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
+ main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.2</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
  $('sync').onclick=()=>{$('sync').disabled=true;update()}
 }
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}

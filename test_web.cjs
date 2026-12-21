@@ -20,10 +20,14 @@ for(const f of ctx.pool){
 }
 for(const v of data('docs/series.json')){
  const n=v.shape.reduce((x,y)=>x*y);
- for(const [name,size,hash] of [v.mask,...v.images]){
-  const buf=fs.readFileSync('docs/series/'+name+'.bin');
-  assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),hash);
-  assert.equal(size,buf.length);assert.equal(zlib.gunzipSync(buf).length,n*(name===v.mask[0]?1:2))
+ for(const entry of [v.mask,...v.images]){
+  let decoded=0;
+  for(const [name,size,hash] of entry.chunks||[entry]){
+   const buf=fs.readFileSync('docs/series/'+name+'.bin');
+   assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),hash);
+   assert.equal(size,buf.length);decoded+=zlib.gunzipSync(buf).length
+  }
+  assert.equal(decoded,n*(entry===v.mask?1:2))
  }
 }
 check(`(async()=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await archiveKey('test only 123456',salt);const a={name:'AES-GCM',iv};const buf=await crypto.subtle.encrypt(a,key,new TextEncoder().encode('test'));assert.equal(new TextDecoder().decode(await crypto.subtle.decrypt(a,key,buf)),'test');new Uint8Array(buf)[0]^=1;await assert.rejects(crypto.subtle.decrypt(a,key,buf));console.log('PASS',pool.length,'cases, offline volume hashes, lengths, MPR, daily rotation, reviews, angles, backup roundtrip and tamper rejection')})()`)
@@ -61,3 +65,9 @@ for(const v of data('docs/series.json')){
  }`)
 }
 console.log('PASS physical ratios, shared focus and real mask alignment in all planes');
+for(const a of data('docs/atlas.json')){
+ for(const id of a.ids){assert(a.names[id]);assert(a.slices.includes(a.peaks[id]))}
+ for(const z of a.slices)for(const ext of ['jpg','png'])assert(fs.existsSync('docs/media/a'+a.i+'-'+z+'.'+ext));
+ const vol=data('docs/series.json').find(h=>h.id==='atlas'+a.i);
+ if(vol){assert.deepEqual(vol.labels,a.ids);assert.deepEqual(vol.shape,a.shape);assert.equal(vol.source,a.key)}
+}
