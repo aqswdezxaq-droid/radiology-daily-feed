@@ -1,5 +1,5 @@
-const CACHE='alfirus-iphone-1';
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html','app.js','style.css','cases.json','atlas.json','icon.png','manifest.webmanifest'])).then(()=>self.skipWaiting())));
+const CACHE='alfirus-iphone-2';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html','app.js?v=2','style.css?v=2','credits.html','cases.json','atlas.json','icon.png','manifest.webmanifest'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);

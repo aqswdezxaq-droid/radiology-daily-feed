@@ -100,14 +100,15 @@ function quiz(){
  present(f,rec,false)
 }
 function present(f,r,archived){
- let marked=false;
- main.innerHTML='<div class="row"><h1>'+(archived?'Vyřešený případ':'Denní výzva')+'</h1><span class="tag">'+esc(f.mode)+'</span></div><p>'+esc(f.history[1])+'</p>'+frame+'<section id="answer" aria-live="polite"></section><div class="sub">Pouze pro výuku · bez klinického použití</div>';
- const v=viewer(f.images.length,f.focus,n=>[f.base+(marked&&n===f.focus?f.overlay:f.images[n][0]),f.images.length===1?'Zvětši dvěma prsty':f.images[n][1]]);
+ let marked=false,soft=false;
+ main.innerHTML='<div class="row"><h1>'+(archived?'Vyřešený případ':'Denní výzva')+'</h1>'+(f.soft?.length?'<button id="lungWindow">CT · plicní ⇄</button>':'<span class="tag">'+esc(f.mode)+'</span>')+'</div><p>'+esc(f.history[1])+'</p>'+frame+'<section id="answer" aria-live="polite"></section><div class="sub">Pouze pro výuku · bez klinického použití</div>';
+ const v=viewer(f.images.length,f.focus,n=>[f.base+(marked&&n===f.focus?f.overlay:soft?f.soft[n]:f.images[n][0]),f.images.length===1?'Zvětši dvěma prsty':f.images[n][1]]);
+ if($('lungWindow'))$('lungWindow').onclick=()=>{soft=!soft;marked=false;if($('mark'))$('mark').textContent='Zvýraznit nález';$('lungWindow').textContent=soft?'CT · měkké tkáně ⇄':'CT · plicní ⇄';v.refresh()};
  function render(){
   const el=$('answer');
   if(r.result){
    el.innerHTML='<div class="card"><span class="eyebrow">'+(r.result>0?'SPRÁVNĚ':'ŘEŠENÍ')+'</span><h2>'+esc(f.diagnosis[1])+'</h2>'+(f.overlay?'<button id="mark">Zvýraznit nález</button>':'')+'<p>'+esc(f.teaching[1])+'</p><p class="sub">'+esc(f.extra?.[1])+'</p><small>'+link(f.origin,f.credit)+' · '+link(f.license,'Licence')+'</small></div>';
-   if(f.overlay)$('mark').onclick=()=>{marked=!marked;v.draw(f.focus);$('mark').textContent=marked?'Skrýt zvýraznění':'Zvýraznit nález'};
+   if(f.overlay)$('mark').onclick=()=>{marked=!marked;if(marked&&soft){soft=false;$('lungWindow').textContent='CT · plicní ⇄'}v.draw(f.focus);$('mark').textContent=marked?'Skrýt zvýraznění':'Zvýraznit nález'};
    return
   }
   el.innerHTML='<div class="row"><b>Jaká je diagnóza?</b><small>Pokus '+(r.tries.length+1)+' / 3</small></div><form><input id="guess" aria-label="Diagnóza" required maxlength="120" autocomplete="off" placeholder="Napiš diagnózu"><button class="primary">Ověřit</button></form><div class="msg" id="msg"></div><button id="reveal" class="link">Odkrýt řešení</button>';

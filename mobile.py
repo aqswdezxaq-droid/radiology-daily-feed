@@ -14,6 +14,7 @@ def export(film,h,mask,frames,dest):
     center=h['peaks'][0]
     assert mask[center].any()
     files=[]
+    soft=[]
     for i,vol in enumerate(frames):
         for j in ([-2,-1,0,1,2] if len(h['series'])==1 else [0]):
             z=center+j
@@ -21,13 +22,17 @@ def export(film,h,mask,frames,dest):
             img=render(vol[z],h['windows'][i])
             fn=name+'-'+str(len(files))+'.jpg'
             img.save(dest/fn,quality=91)
+            if h['source'].startswith('lung_'):
+                softname=name+'-s'+str(len(files))+'.jpg'
+                render(vol[z],[50,400]).save(dest/softname,quality=91)
+                soft.append(softname)
             files.append([fn,h['series'][i]+' · '+str(z+1)])
             if j==0 and i==0:
                 selected=len(files)-1
                 layer=img.convert('RGB')
                 layer.paste((50,235,195),mask=Image.fromarray((mask[z]>0).astype('u1')*105))
                 layer.save(dest/(name+'-m.jpg'),quality=92)
-    return dict(film,id=name,images=files,focus=selected,overlay=name+'-m.jpg')
+    return dict(film,soft=soft,id=name,images=files,focus=selected,overlay=name+'-m.jpg')
 
 def from_pair(item,prefix,raw,dest):
     f=item['film']

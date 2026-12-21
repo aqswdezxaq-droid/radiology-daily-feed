@@ -16,3 +16,5 @@ nav button{display:grid;justify-items:center;gap:4px;width:min(24%,180px);color:
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
 @media(min-width:700px){.view{height:52vh}body{padding-inline:26px}}
 @media(max-height:700px){header{height:48px;margin-bottom:12px}.view{height:38svh}}
+
+#lungWindow{font-size:14px;color:var(--a);padding:6px 9px}
