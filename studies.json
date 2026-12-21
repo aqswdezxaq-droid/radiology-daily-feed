@@ -2,10 +2,10 @@
   "cursor": {
     "06_Lung": 977830912,
     "10_Colon": 2294988800,
-    "01_BrainTumour": 79377408,
+    "01_BrainTumour": 88612352,
     "07_Pancreas": 4368927744
   },
-  "turn": 4,
+  "turn": 5,
   "studies": [
     {
       "task": "06_Lung",
@@ -139,15 +139,53 @@
         "reviewer": "MSD 10_Colon"
       },
       "meta": "1f2d318c049ce409c35ed72ac78ea91d1536350a6f40e93dcf35fec09783c51d"
-    }
-  ],
-  "quarantine": [
+    },
     {
       "task": "01_BrainTumour",
-      "pos": 79377408,
-      "error": "ValueError missing mask"
+      "start": 79377920,
+      "size": 9233992,
+      "film": {
+        "file": "r5a2dc54b729b.vol",
+        "digest": "464393dcf239c83ef80252e5dba45e09c3980cc99419d3a382eae510261bdc07",
+        "mode": "MR",
+        "history": [
+          "Brain MRI. Compare all four sequences and name the tumour family.",
+          "MR mozku. Porovnej všechny čtyři sekvence a urči skupinu nádorů."
+        ],
+        "diagnosis": [
+          "Glioma",
+          "Gliom"
+        ],
+        "teaching": [
+          "Compare FLAIR, T1 and postcontrast T1 with the published tumour compartments.",
+          "Porovnej FLAIR, T1 a postkontrastní T1 s jednotlivými složkami nádoru v referenční masce."
+        ],
+        "synonyms": [
+          "glioma cerebri",
+          "mozkový gliom",
+          "gliový nádor",
+          "gliom mozku",
+          "gliální nádor",
+          "glial tumour",
+          "glial tumor",
+          "cerebral glioma",
+          "gliom CNS"
+        ],
+        "region": "CNS",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · BRATS_265 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "Compare T1 before and after contrast with FLAIR. The published regions distinguish oedema, non-enhancing tumour and enhancement. This dataset supports a glioma label, not a specific molecular type or grade.",
+          "Porovnej T1 před a po kontrastu s FLAIR. Zdroj rozlišuje edém, nesytící se nádor a sytící se složku. Z dat nelze spolehlivě určit molekulární typ ani stupeň nádoru."
+        ],
+        "reviewer": "MSD 01_BrainTumour"
+      },
+      "meta": "2e66aeedf30e149247184a81e4b8cfcfdb2c53250daac97183ae5171a46a5c90"
     }
   ],
-  "requests": 6,
-  "checked": "2026-12-21T09:43:51Z"
+  "quarantine": [],
+  "requests": 4,
+  "checked": "2026-12-21T19:11:40Z"
 }
