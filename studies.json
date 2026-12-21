@@ -1,11 +1,11 @@
 {
   "cursor": {
     "06_Lung": 1062319104,
-    "10_Colon": 2294988800,
+    "10_Colon": 2322852352,
     "01_BrainTumour": 88612352,
     "07_Pancreas": 4396576256
   },
-  "turn": 7,
+  "turn": 8,
   "studies": [
     {
       "task": "06_Lung",
@@ -276,9 +276,49 @@
         "reviewer": "MSD 07_Pancreas"
       },
       "meta": "08952319f344d251cd74051307c03648d5cf195488544e9b3de4b635c6e83f66"
+    },
+    {
+      "task": "10_Colon",
+      "start": 2294990336,
+      "size": 27861749,
+      "film": {
+        "file": "rfafb083afe32.vol",
+        "digest": "7f0c6bf94522bebc8c698b4e67949d99c0930dd3596bd83405d679ac149bd41b",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Colon cancer",
+          "Karcinom tračníku"
+        ],
+        "teaching": [
+          "Trace the bowel wall through consecutive slices. The reference mask marks the primary colonic tumour.",
+          "Sleduj střevní stěnu na sousedních řezech. Referenční maska označuje primární nádor tračníku."
+        ],
+        "synonyms": [
+          "kolorektální karcinom",
+          "karcinom kolon",
+          "karcinom tlustého střeva",
+          "carcinoma coli",
+          "colorectal cancer"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · colon_120 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 10_Colon"
+      },
+      "meta": "d00619d86ca8ff966984d168c0733c44acffee5a42589e26e262636511b5506a"
     }
   ],
   "quarantine": [],
   "requests": 6,
-  "checked": "2026-12-21T20:03:09Z"
+  "checked": "2026-12-21T20:31:40Z"
 }
