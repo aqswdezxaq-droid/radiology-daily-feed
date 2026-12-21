@@ -1,11 +1,11 @@
 {
   "cursor": {
     "06_Lung": 977830912,
-    "10_Colon": 2265225728,
+    "10_Colon": 2294988800,
     "01_BrainTumour": 79377408,
     "07_Pancreas": 4368927744
   },
-  "turn": 3,
+  "turn": 4,
   "studies": [
     {
       "task": "06_Lung",
@@ -99,6 +99,46 @@
         "reviewer": "MSD 07_Pancreas"
       },
       "meta": "4adb3140c7740f5643236caddfbb74c511c2f4df77f5e80fcc6f6835bee333a7"
+    },
+    {
+      "task": "10_Colon",
+      "start": 2265227264,
+      "size": 29761186,
+      "film": {
+        "file": "r97efb5c8b2b8.vol",
+        "digest": "0d7211dd28acb080d0e7738eff74093a7d77ff2264d278680e9479e19d9f4c11",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Colon cancer",
+          "Karcinom tračníku"
+        ],
+        "teaching": [
+          "Trace the bowel wall through consecutive slices. The reference mask marks the primary colonic tumour.",
+          "Sleduj střevní stěnu na sousedních řezech. Referenční maska označuje primární nádor tračníku."
+        ],
+        "synonyms": [
+          "kolorektální karcinom",
+          "karcinom kolon",
+          "karcinom tlustého střeva",
+          "carcinoma coli",
+          "colorectal cancer"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · colon_143 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 10_Colon"
+      },
+      "meta": "1f2d318c049ce409c35ed72ac78ea91d1536350a6f40e93dcf35fec09783c51d"
     }
   ],
   "quarantine": [
@@ -108,6 +148,6 @@
       "error": "ValueError missing mask"
     }
   ],
-  "requests": 5,
-  "checked": "2026-12-21T09:40:33Z"
+  "requests": 6,
+  "checked": "2026-12-21T09:43:51Z"
 }
