@@ -37,6 +37,11 @@ def members(b,task):
         except tarfile.HeaderError: continue
         if t.isfile(): yield t.name.split('/')[-2:],i+512,t.size
 
+class Rejected(ValueError):
+    def __init__(self,reason,offset):
+        super().__init__(reason)
+        self.offset=offset
+
 def candidate(task,pos):
     head=read(task,0,131072)
     # Check the on-server dataset manifest, including label definitions and licence.
@@ -60,9 +65,12 @@ def candidate(task,pos):
             mask=tail[start:start+size]
             check(len(mask)==size,'mask length')
             break
-    else: raise ValueError('missing mask')
+    else: raise Rejected('missing mask',pos)
     raw=b''.join(read(task,first+j,min(n-j,12000000)) for j in range(0,n,12000000))
-    return pos,pack(task,name[:-7],first,raw,mask)
+    try:
+        return pos,pack(task,name[:-7],first,raw,mask)
+    except ValueError as exc:
+        raise Rejected(str(exc),pos) from exc
 
 def pack(task,key,start,raw,mask):
     brain=task.startswith('01')
@@ -116,10 +124,12 @@ def run():
                     (folder/(name+'.meta')).write_bytes(prefix)
                     state['studies'].append(item)
                     print('Accepted',item['film']['credit'],flush=True)
+            state['quarantine']=[q for q in state['quarantine'] if q['task']!=task or q['pos']!=pos]
             state['cursor'][task]=end
             if result: break
         except Exception as e:
             print(task,pos,type(e).__name__,str(e),flush=True)
+            if isinstance(e,Rejected): state['cursor'][task]=e.offset
             state['quarantine'].append(dict(task=task,pos=pos,error=type(e).__name__+' '+str(e)[:100]))
             state['quarantine']=state['quarantine'][-100:]
             if requests>=35:break
