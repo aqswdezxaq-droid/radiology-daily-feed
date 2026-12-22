@@ -120,3 +120,16 @@ body.immersive{padding-bottom:0}
 #reportForm small{display:block}
 #reportForm #feedback{color:var(--a)}
 #reportForm .copyPart{float:right;font-size:12px;padding:2px 8px;min-height:24px}#reportForm textarea{clear:both;box-sizing:border-box}
+main:has(#dictate){max-width:1220px}
+#dictate .row{flex-wrap:wrap;gap:8px;margin:10px 0}
+#dictate textarea{display:block;width:100%;margin:6px 0 16px;box-sizing:border-box;font:inherit;line-height:1.45;color:inherit;background:#09111a;border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+#dictate .compareGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#dictate .compareGrid div{background:#14212c;padding:12px;border-radius:12px}
+#dictate .compareGrid p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;margin:6px 0}
+#dictate .compareGrid small{font-weight:600}
+#dictate #compare{width:100%}
+#dictate .workbench>*{min-width:0}
+#dictate [hidden]{display:none}
+@media(min-width:900px){#dictate .workbench{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}#dictate .workbench>div:first-child{position:sticky;top:8px}#dictate .view{height:55svh}}
+@media(max-width:540px){#dictate .compareGrid{grid-template-columns:1fr}#dictate .compareGrid div:nth-child(2){margin-bottom:10px}}
+#dictate form:not([hidden]){display:block}body:has(#dictate){max-width:1260px}

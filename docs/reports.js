@@ -29,7 +29,7 @@ function openReports(n=0){
   const saved=JSON.parse(localStorage.getItem(key));
   if(Array.isArray(saved)&&saved.length===4&&saved.every(x=>typeof x==='string'))initial=saved;
  }catch{}
- main.innerHTML=`<section id="reportForm"><button id="backStudy">‹ Studium</button><h1>Vzory popisů</h1>
+ main.innerHTML=`<section id="reportForm"><button id="backStudy">‹ Studium</button><h1>Vzory popisů</h1><button type="button" class="shortcut" id="writeFilm">${writingArea(id)?'Popsat snímek · '+kind+' '+writingArea(id):'Popsat náhodný snímek'} →<small>${writingArea(id)?'Trénink stejné oblasti s utajenou diagnózou.':'Pro tento vzor zatím chybí snímek. Procvič jinou oblast.'}</small></button>
  <div class="row"><select id="kind" aria-label="Modalita"><option>CT</option><option>RTG</option></select>
  <select id="reportName" aria-label="Vyšetření">${reportLibrary.map((r,i)=>r[1]===kind?'<option value="'+i+'">'+esc(r[2])+'</option>':'').join('')}</select></div>
  <p>Výukový vzor nezávislý na snímcích atlasu. Každou větu ověř podle snímků a doplň údaje v závorkách. Nevkládej údaje pacientů.</p>
@@ -44,6 +44,7 @@ function openReports(n=0){
  const output=()=>[kind+' '+title,...values().map((s,i)=>s.trim()?labels[i]+'\n'+s.trim():'').filter(Boolean)].join('\n\n');
  fields.forEach((f,i)=>{f.value=initial[i];f.oninput=()=>{status.textContent='Neuložené změny se při odchodu ztratí.'}});
  status.textContent=initial===defaults?'Původní vzor':'Tvůj uložený vzor';
+ $('writeFilm').onclick=()=>startWriting(id);
  $('backStudy').onclick=()=>show('learn');
  $('kind').value=kind;$('reportName').value=n;
  $('kind').onchange=e=>openReports(reportLibrary.findIndex(r=>r[1]===e.target.value));

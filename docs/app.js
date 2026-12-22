@@ -10,13 +10,13 @@ let page='home',cases=[],atlas=[],today=day(),selected=0,historyDB={},cloud='Př
 try{historyDB=JSON.parse(localStorage.getItem('alfirus-v1')||'{}')}catch{persist=false}
 function save(){try{localStorage.setItem('alfirus-v1',JSON.stringify(historyDB))}catch{persist=false}}
 const local=f=>Object.assign(f,{base:'media/'});
-function show(next){
+function show(next,index=0){
  if(page==='atlas')stopAtlas();
  if(page==='vol')loadingStudy?.abort();clearInterval(countdown);document.body.classList.remove('wide');page=next;sequence++;window.scrollTo(0,0);
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn",reports:"learn"}[page]||page)));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn",dictation:"learn",reports:"learn"}[page]||page)));
  $('date').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long',timeZone:'Europe/Prague'});
  if(!cases.length)return;
- ({home,practice,learn,reports:openReports,quiz,atlas:anatomy,progress,info})[page]()
+ ({home,practice,learn,dictation:()=>dictation(index),reports:openReports,quiz,atlas:anatomy,progress,info})[page]()
 }
 const frame='<div class="frame"><div class="view" id="view"><canvas id="canvas"></canvas><div id="loading">Načítám…</div></div><div class="bar"><button id="prev" aria-label="Předchozí řez">‹</button><span id="counter"></span><input aria-label="Řez" id="slider" type="range" min="0"><button id="next" aria-label="Další řez">›</button><button id="zoom" aria-label="Zvětšení">1×</button></div></div>';
 function viewer(count,initial,urls,onTap,onTransform){

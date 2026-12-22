@@ -64,3 +64,7 @@ Atlas opens the thin abdominal CT. Select an anatomical region, search in the wh
 Atlas opens the Muschelli CQ500 population template (CC BY-NC-SA 4.0, provenance and changes in docs/credits.html). The 0.5 mm grid is template spacing. Registered labels are estimates. The 142 annotated previews link to a 352-plane MPR volume. This template is excluded from clinical cases.
 
 Studium → Vzory popisů offers 8 CT and 10 radiograph examples. These independent teaching examples are not validated reports of the displayed images. Custom versions stay in localStorage per template and browser, outside the progress backup. Export as TXT before clearing site data. Never enter patient data.
+
+## Czech image reporting practice
+
+Studium → Popsat snímek starts a blind exercise. The report editor also links to practice by modality and body region, with an explicit random alternative where a match is unavailable. The 12 image-specific examples in docs/dictation.js use fixed catalog IDs and one bundled GRAZPEDWRI-DX image with its reference boxes. The two text fields are in memory only. Clinical prompts are educational context. The comparisons are original teaching summaries of selected images, not original clinical reports. New feed entries do not automatically qualify for this exercise.

@@ -2,7 +2,7 @@ const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict'),zli
 const load=f=>fs.readFileSync(f,'utf8');
 const data=f=>JSON.parse(load(f));
 const ctx={console,crypto:crypto.webcrypto,Date,Intl,TextEncoder,TextDecoder,localStorage:{getItem(){},setItem(){}},navigator:{},document:{getElementById(){}},assert};
-for(const file of ['catalog.js','adaptive.js','study.js','volume.js','atlas.js','reports.js','app.js'])vm.runInNewContext(load('docs/'+file).replace(/start\(\);\s*$/,''),ctx);
+for(const file of ['catalog.js','adaptive.js','study.js','volume.js','atlas.js','reports.js','dictation.js','app.js'])vm.runInNewContext(load('docs/'+file).replace(/start\(\);\s*$/,''),ctx);
 const check=js=>vm.runInNewContext(js,ctx);
 ctx.pool=[...data('docs/cases.json'),...data('mobile/cases.json')];
 check(`indexCases(pool); const current=dailyRecord(); assert.equal(dailyRecord().id,current.id); assert(!deck('free').some(f=>f.id===current.id));assert.equal(deck('binary').filter(f=>f.normal).length,1);track(cases[0],'free',-1);assert.equal(deck('mistakes').length,1);today=shiftDay(today,1);assert.equal(deck('review').length,1);track(cases[0],'review',1);assert.equal(deck('review').length,0);assert.equal(deck('mistakes').length,0);
@@ -79,3 +79,13 @@ assert.equal(new Set(reportLibrary.map(r=>r[0])).size,reportLibrary.length);
 for(const r of reportLibrary){assert.equal(r.length,7);assert.ok(r.every(s=>s.trim()))}
 for(const [kind,count] of [['CT',8],['RTG',10]])assert.ok(reportLibrary.filter(r=>r[1]===kind).length>=count)
 `,ctx);
+ctx.localWriting=data('docs/cases.json');
+const exercises=check('indexCases(localWriting.map(local));writingDeck()');
+assert.equal(new Set(exercises.map(x=>x.film.id)).size,12);
+assert.equal(exercises.filter(x=>x.film.mode==='RTG').length,5);
+for(const {film,finding,conclusion,note} of exercises){
+ assert.ok(finding&&conclusion&&note&&film.origin.startsWith('https://'));
+ for(const name of [...film.images.map(x=>x[0]),...film.soft||[],film.overlay].filter(Boolean))
+  assert.ok(fs.statSync('docs/media/'+name).size>500);
+}
+console.log('PASS 12 paired dictation exercises including offline views, windows and overlays');
