@@ -133,3 +133,21 @@ main:has(#dictate){max-width:1220px}
 @media(min-width:900px){#dictate .workbench{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}#dictate .workbench>div:first-child{position:sticky;top:8px}#dictate .view{height:55svh}}
 @media(max-width:540px){#dictate .compareGrid{grid-template-columns:1fr}#dictate .compareGrid div:nth-child(2){margin-bottom:10px}}
 #dictate form:not([hidden]){display:block}body:has(#dictate){max-width:1260px}
+#workspace .brainControls{display:flex;flex-wrap:wrap;gap:6px}
+#workspace .brainControls small{flex:1 0 100%;font-size:12px}
+#workspace .brainControls select{flex:1;min-width:0;padding:6px 8px}
+#workspace #bone{margin:0}
+#workspace.testing .brainControls,#workspace #follow[hidden],#workspace #otherSide[hidden]{display:none}
+#follow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px 10px}
+#follow small{margin-right:auto}
+#workspace #follow button{font-size:12px;padding:5px 8px;min-height:30px}
+#workspace #bone[aria-pressed=true],#workspace #isolate[aria-pressed=true]{color:var(--a);border-color:var(--a)}
+#workspace:has(.brainControls) #canvas{width:100%;height:auto;object-fit:contain;aspect-ratio:1;max-width:min(100%,clamp(340px,calc(100svh - 403px),868px));max-height:none}
+#workspace:has(.brainControls) .view{height:clamp(345px,calc(100svh - 396px),880px)}
+@media(max-width:740px){
+ #workspace .brainControls select{flex:1 1 43%;max-width:none;font-size:13px}
+ #workspace .brainControls button{font-size:12px;min-height:30px}
+ #workspace #follow small{width:100%}
+ #workspace:has(.brainControls) .view{height:clamp(300px,92vw,460px)}
+ #workspace:has(.brainControls) #canvas{max-width:min(100%,92vw,460px)}
+}

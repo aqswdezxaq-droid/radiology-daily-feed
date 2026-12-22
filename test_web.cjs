@@ -89,3 +89,14 @@ for(const {film,finding,conclusion,note} of exercises){
   assert.ok(fs.statSync('docs/media/'+name).size>500);
 }
 console.log('PASS 12 paired dictation exercises including offline views, windows and overlays');
+ctx.neckCT=data('docs/atlas.json').find(a=>a.i===18);
+check(`
+for(const [a,groups] of [[brainCT,brainGroups],[neckCT,neckGroups]]){
+ for(const keys of Object.values(groups))if(keys)for(const id of keys)assert(a.ids.includes(id));
+ for(const [,id] of landmarks[a.i])assert(a.ids.includes(id));
+ for(const id of a.ids){const other=counterpart(a,id);if(other)assert.equal(counterpart(a,other),id)}
+ assert.equal(a.shape[2],a.slices.length);
+}
+assert.equal(neckCT.ids.length-1,24);
+assert.equal(brainCT.shape[0],512);
+`)

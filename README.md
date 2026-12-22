@@ -61,7 +61,7 @@ Atlas opens the thin abdominal CT. Select an anatomical region, search in the wh
 
 ## Brain CT and Czech educational report editor
 
-Atlas opens the Muschelli CQ500 population template (CC BY-NC-SA 4.0, provenance and changes in docs/credits.html). The 0.5 mm grid is template spacing. Registered labels are estimates. The 142 annotated previews link to a 352-plane MPR volume. This template is excluded from clinical cases.
+Atlas opens the Muschelli CQ500 population template (CC BY-NC-SA 4.0, provenance and changes in docs/credits.html). The 0.5 mm grid is template spacing. Registered labels are estimates. The 352 consecutive 512 × 512 axial images use PNG window renders and JPEG thumbnails. MPR uses the rounded volume. The neck series is a 200 × 200 × 109 crop of TotalSegmentator v2 s1088 (CC BY 4.0), with 24 selected labels at 1.5 mm. This template is excluded from clinical cases.
 
 Studium → Vzory popisů offers 8 CT and 10 radiograph examples. These independent teaching examples are not validated reports of the displayed images. Custom versions stay in localStorage per template and browser, outside the progress backup. Export as TXT before clearing site data. Never enter patient data.
 

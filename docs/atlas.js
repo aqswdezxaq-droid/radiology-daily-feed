@@ -1,13 +1,44 @@
 'use strict';
 let atlasLife,atlasScene={style:'labels',positions:new Map(),active:new Map(),only:true};
+const bilateral=(...keys)=>keys.flatMap(k=>[k,k+1]);
 const brainGroups={
  'Základní anatomie':[4,11,35,36,37,38,39,44,45,51,52,55,56,57,58,59,60,102,103],
  'Komory a likvor':[4,11,46,49,50,51,52],
  'Hluboké struktury':[23,30,31,32,36,37,47,48,55,56,57,58,59,60,61,62,69,75,76],
  'Kmen a mozeček':[35,38,39,40,41,71,72,73],
- 'Korové oblasti':null,'Všechny oblasti':null
+ 'Bazální ganglia':[23,30,...bilateral(36,55,57)],
+ 'Thalamus a okolí':[59,60,61,62,69,4],
+ 'Hipokampus a amygdala':bilateral(31,47,49,116,170),
+ 'Čelní lalok':bilateral(104,118,120,124,136,140,142,146,150,152,162,164,178,182,190,192,204),
+ 'Temenní lalok':bilateral(106,148,168,174,176,194,198),
+ 'Spánkový lalok':bilateral(116,122,132,154,170,180,184,200,202,206),
+ 'Týlní lalok':bilateral(108,114,128,134,144,156,160,196),
+ 'Inzula a operkula':bilateral(102,112,118,172,174),
+ 'Centrální oblast':bilateral(148,150,176,182),
+ 'Gyrus cinguli a okolí':bilateral(100,138,166,186),
+ 'Korové oblasti':Array.from({length:108},(_,i)=>100+i).filter(i=>![110,111,126,127,130,131,158,159,188,189].includes(i)),
+ 'Všechny oblasti':null
 };
-let brainGroup=0;
+const neckGroups={
+ 'Přehled krku':[14,15,18,77,84,85,87,88,89,90,91,92,93],
+ 'Páteř a mícha':[75,77,87,88,89,90,91,92,93,100,104],
+ 'Krkavice a podklíčkové tepny':[14,15,81,82],
+ 'Štítná žláza, průdušnice a jícen':[84,85,18],
+ 'Horní hrudní apertura':[11,12,50,61,81,82,100],
+ 'Zádové svaly a páteř':[5,6,77,87,88,89,90,91,92,93],
+ 'Všechny oblasti':null
+};
+const atlasGroups=new Map();
+const landmarks={
+ 17:[['Vermis mozečku',72],['IV. komora',11],['Mozkový kmen',35],['Chiasma opticum',69],['Hipokampus',47],['III. komora',4],['Putamen',57],['Thalamus',59],['Postranní komory',51],['Centrální oblast',182],['Precuneus',168]],
+ 18:[['Lebka',75],['Atlas · C1',87],['Čepovec · C2',88],['C3',89],['C4',90],['Krkavice',14],['C5',91],['C6',92],['C7',93],['T1',100],['Štítná žláza',84],['Průdušnice',85]]
+};
+function counterpart(a,k){
+ const t=a.names[k].split(' · ')[0];
+ if(!/vpravo|vlevo/.test(t))return 0;
+ const other=t.replace(/vpravo|vlevo/,m=>m==='vlevo'?'vpravo':'vlevo');
+ return a.ids.find(j=>a.names[j].split(' · ')[0]===other)||0
+}
 const pinColors=['#45e5ca','#ffc466','#bba6ff','#59bfff','#ff8799','#bded72','#f5a1ed','#ff9469'];
 function stopAtlas(){
  atlasLife?.abort();document.body.classList.remove('atlasPage','immersive')
@@ -17,10 +48,13 @@ function anatomy(){
  const signal=atlasLife.signal,scene=atlasScene,a=atlas[selected];
  document.body.classList.add('atlasPage');
  const brain=a.i===17;
- const allowed=k=>!brain||brainGroup===5||(brainGroup===4?k>=100:Object.values(brainGroups)[brainGroup].includes(k));
+ const neck=a.i===18,groups=brain?brainGroups:neck?neckGroups:null;
+ let group=atlasGroups.get(a.i)||0,bone=false,solo=false;
+ const allowed=k=>!groups||(Object.values(groups)[group]?.includes(k)??true);
+ const level=k=>a.slices.indexOf(a.peaks[k]);
  const name=k=>a.names[k].split(' · ')[0],color=k=>pinColors[(k-1)%8];
  const base=n=>'media/a'+a.i+'-'+a.slices[n];
- let pos=scene.positions.get(a.i)??(brain?a.slices.indexOf(178):a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
+ let pos=scene.positions.get(a.i)??(brain?a.slices.indexOf(178):neck?level(92):a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
  if(pos<0)pos=0;
  let id=scene.active.get(a.i)||0,testing=false,answered=false,correct=0,attempted=0;
  const options=atlas.map((entry,i)=>'<option value="'+i+'">'+esc(entry.title||titles[i])+'</option>').join('');
@@ -29,13 +63,19 @@ function anatomy(){
  <section id="workspace">
  <div class="atTop"><h1>Atlas</h1><select aria-label="Oblast" id="area">${options}</select>
  <button id="test">Vyzkoušet se</button><button id="immerse" aria-label="Zvětšit atlas" title="Zvětšit atlas">⛶</button></div>
- ${brain?'<div class="brainControls"><select id="group" aria-label="Skupina struktur">'+Object.keys(brainGroups).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select><small>CT šablona CQ500 · odhadované hranice z atlasu · P/L dle pacienta</small><button id="brainReport">Vzor popisu CT ↗</button></div>':''}
+ ${groups?`<div class="brainControls">
+ <select id="group" aria-label="Skupina struktur">${Object.keys(groups).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')}</select>
+ <select id="landmark" aria-label="Přejít na úroveň"><option value="">Přejít na úroveň…</option>${landmarks[a.i].map(([t,k])=>'<option value="'+k+'">'+t+'</option>').join('')}</select>
+ <button id="bone" aria-pressed="false">Kostní okno</button>
+ ${brain?'<button id="brainReport">Vzor popisu CT ↗</button>':''}
+ <small>${brain?'CQ500 · 0,5 mm · Hranice jsou odhadnuté z atlasu, některé na CT nerozlišíš.':'s1088 · 1,5 mm · Masky krku pokrývají jen části zobrazených struktur.'} P/L dle pacienta.</small></div>`:''}
  <div class="atGrid">
  <div class="atStudy">
  <div class="atTools"><div id="layers" class="atSwitch"></div><button id="mpr">MPR a 3D ↗</button></div>
  ${frame}
  <div id="strip" aria-label="Náhledy okolních řezů"></div>
  <div class="atFoot"><span id="status" aria-live="polite"></span><button id="clearPick">Zrušit výběr ×</button></div>
+ ${groups?'<div id="follow" hidden><small id="rangeText"></small><button id="peak">Největší průřez</button><button id="otherSide">Druhá strana</button><button id="isolate">Jen výběr</button></div>':''}
  </div>
  <aside class="atSide">
  <div id="refs"></div>
@@ -45,7 +85,7 @@ function anatomy(){
  <div id="organs"></div></div>
  <section id="atQuiz" hidden><h2>Co je zvýrazněné?</h2><p id="score"></p><div id="possible"></div><button class="primary" id="askNext" hidden>Další otázka →</button></section>
  </aside></div>
- <div class="atMeta">${a.shape[0]} × ${a.shape[1]} px · ${a.slices.length} vybraných axiálních řezů · ${esc(a.key)} · <a href="credits.html">Zdroj a licence</a> · Pouze pro výuku</div>
+ <div class="atMeta">${a.shape[0]} × ${a.shape[1]} px · ${a.slices.length} ${groups?'navazujících':'vybraných'} axiálních řezů · ${esc(a.key)} · <a href="credits.html">Zdroj a licence</a> · Pouze pro výuku</div>
  </section>`;
  const view=$('view'),canvas=$('canvas'),strip=$('strip'),search=$('searchAtlas'),scopes=Array.from($('scope').children);
  view.insertAdjacentHTML('beforeend','<div id="annotations"></div><div class="atPlane">'+([1,8].includes(a.i)?'MR':'CT')+' · AXIÁLNÍ</div><div class="atAxis">R　→　L</div>');
@@ -64,20 +104,32 @@ function anatomy(){
  const full=seriesTitles['atlas'+a.i];
  $('mpr').hidden=!full;
  $('mpr').onclick=()=>openSeries('atlas'+a.i,id,{slice:a.slices[pos]});
- const pins=()=>a.pins[pos].filter(([k])=>allowed(k)||id===k),here=k=>a.pins[pos].some(p=>p[0]===k);
- if(brain){
-  $('group').value=brainGroup;
+ const pins=()=>a.pins[pos].filter(([k])=>(!solo&&allowed(k))||id===k),here=k=>a.pins[pos].some(p=>p[0]===k);
+ if(groups){
+  $('group').value=group;
   $('group').onchange=e=>{
-   brainGroup=+e.target.value;search.value='';choose(0);
-   if(!pins().length){const k=a.ids.find(k=>k&&allowed(k));v.draw(a.slices.indexOf(a.peaks[k]))}
+   group=+e.target.value;atlasGroups.set(a.i,group);search.value='';choose(0);
+   if(!pins().length){
+    const members=a.ids.filter(k=>k&&allowed(k));
+    const best=members.sort((j,k)=>Math.abs(level(j)-pos)-Math.abs(level(k)-pos))[0];
+    v.draw(level(best))
+   }
   };
-  $('brainReport').onclick=()=>openReports(0)
+  $('landmark').onchange=e=>{
+   const k=+e.target.value;if(!k)return;
+   e.target.value='';search.value='';v.reset();choose(k,false,true)
+  };
+  $('bone').onclick=()=>{bone=!bone;$('bone').setAttribute('aria-pressed',String(bone));v.refresh()};
+  $('peak').onclick=()=>{v.reset();v.draw(level(id))};
+  $('otherSide').onclick=()=>{search.value='';choose(counterpart(a,id),true)};
+  $('isolate').onclick=()=>{solo=!solo;v.refresh()};
+  if(brain)$('brainReport').onclick=()=>openReports(0)
  }
- function choose(k,go=false){
+ function choose(k,go=false,peak=false){
   if(testing)return;
-  id=k;scene.active.set(a.i,id);
+  id=k;if(!id)solo=false;scene.active.set(a.i,id);
   if(scene.style==='clean'&&k)scene.style='labels';
-  if(k&&go&&!here(k)){v.reset();v.draw(a.slices.indexOf(a.peaks[k]))}
+  if(k&&(peak||(go&&!here(k)))){v.reset();v.draw(a.slices.indexOf(a.peaks[k]))}
   else v.refresh()
  }
  $('clearPick').onclick=()=>choose(0);
@@ -102,6 +154,16 @@ function anatomy(){
  function sync(){
   showLayers();$('clearPick').hidden=!id||testing;
   $('status').textContent=testing?(answered?name(id):'Vyber název označené struktury.'):id?a.names[id]+(here(id)?'':' · mimo tento řez'):'Klepni na strukturu ve snímku nebo v seznamu.';
+  if(groups){
+   $('follow').hidden=!id||testing;
+   if(id&&!testing){
+    const cuts=a.slices.filter((_,i)=>a.pins[i].some(p=>p[0]===id));
+    $('rangeText').textContent='Maska · '+cuts.length+' řezů · od '+(cuts[0]+1)+' do '+(cuts.at(-1)+1);
+    $('otherSide').hidden=!counterpart(a,id);
+    $('isolate').textContent=solo?'Celá skupina':'Jen výběr';
+    $('isolate').setAttribute('aria-pressed',String(solo))
+   }
+  }
   if(!testing)index();
   const top=(a.shape[2]-.5-a.slices[pos])/a.shape[2]*100;
   for(const line of $('refs').querySelectorAll('i'))line.style.top=top+'%';
@@ -110,7 +172,7 @@ function anatomy(){
    strip.dataset.start=start;strip.replaceChildren();
    for(let j=start;j<Math.min(start+9,a.slices.length);j++){
     const b=action('',()=>v.draw(j));b.dataset.n=j;
-    b.innerHTML='<img alt="" src="'+base(j)+'.jpg"><span>'+(a.slices[j]+1)+'</span>';
+    b.innerHTML='<img alt="" src="'+base(j)+'.jpg'+(groups?'?v=11':'')+'"><span>'+(a.slices[j]+1)+'</span>';
     b.setAttribute('aria-label','Řez '+(a.slices[j]+1));strip.append(b)
    }
   }
@@ -163,7 +225,7 @@ function anatomy(){
   if(!testing)scene.positions.set(a.i,n);
   sync();
   const chosen=testing?id:scene.style==='clean'?-1:id|| (scene.style==='masks'?0:-1);
-  return [base(n)+'.jpg',(a.slices[n]+1)+' / '+a.shape[2],base(n)+'.png',chosen,brain&&!id?allowed:null]
+  return [base(n)+(a.lossless?(bone?'-bone.png':'-ct.png'):'.jpg'),(a.slices[n]+1)+' / '+a.shape[2],base(n)+'.png'+(groups?'?v=11':''),chosen,groups&&!id?allowed:null]
  },k=>{if(!testing&&a.ids.includes(k))choose(k===id?0:k)},redraw);
  annotations.onpointerdown=e=>e.stopPropagation();
  annotations.onpointerup=e=>e.stopPropagation();
@@ -205,7 +267,7 @@ function anatomy(){
  $('askNext').onclick=ask;
  $('test').onclick=()=>{
   if(testing){anatomy();return}
-  testing=true;$('workspace').classList.add('testing');
+  testing=true;bone=false;solo=false;$('workspace').classList.add('testing');
   window.scrollTo(0,0);$('test').textContent='Ukončit test';$('atQuiz').hidden=false;
   $('slider').disabled=$('prev').disabled=$('next').disabled=true;
   ask()
@@ -216,7 +278,7 @@ async function locator(a,axis,signal,move,current){
  const title=['Koronární','Sagitální'][axis];b.setAttribute('aria-label',title+' orientace');
  b.innerHTML='<span>'+title+'</span><div><canvas></canvas><i></i></div>';
  try{
-  const res=await fetch('locator/'+a.i+'-'+axis+'.bin',{signal});
+  const res=await fetch('locator/'+a.i+'-'+axis+'.bin'+(a.lossless?'?v=11':''),{signal});
   if(!res.ok)throw Error();
   const data=new Int16Array(await res.arrayBuffer()),w=a.shape[axis],h=a.shape[2];
   if(signal.aborted)return;

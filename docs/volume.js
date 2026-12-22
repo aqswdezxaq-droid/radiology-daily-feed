@@ -7,7 +7,7 @@ async function decodeVolume(entry,size,signal,progress){
  if(signal.aborted)throw Error('Zrušeno');
  progress?.(i+1,chunks.length);
 
- const r=await fetch('series/'+file+'.bin',{signal});
+ const r=await fetch('series/'+file+'.bin'+(file.startsWith('atlas17')?'?v=11':''),{signal});
  if(!r.ok)throw Error('HTTP '+r.status);
  const buffer=await r.arrayBuffer();
  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -27,7 +27,7 @@ async function openSeries(id,structure=0,origin=null){
  if(origin)$('leave').textContent='‹ Atlas';
  $('leave').onclick=()=>show(origin?'atlas':'learn');
  try{
-  const h=(await json('series.json?v=9')).find(i=>i.id===id);
+  const h=(await json('series.json?v=11')).find(i=>i.id===id);
   const size=h.shape.reduce((a,b)=>a*b);
   const mask=await decodeVolume(h.mask,size,signal);
   let volumes=[];

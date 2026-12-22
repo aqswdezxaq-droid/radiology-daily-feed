@@ -30,3 +30,16 @@ for a in atlas:
             x,y=a['reference']
             assert np.array_equal(ref,vol[::-1,:,x] if axis else vol[::-1,y,:])
 print('Verified',count,'anchors and',len(atlas)*2,'reference planes')
+for a in atlas:
+    if not a.get('lossless'):continue
+    i=a['i']
+    h=next(v for v in series if v['id']=='atlas'+str(i))
+    labels=np.frombuffer(gzip.decompress((D/'series'/(h['mask'][0]+'.bin')).read_bytes()),dtype='u1').reshape(a['shape'][::-1])
+    assert a['slices']==list(range(len(labels)))
+    for z,plane in enumerate(labels):
+        assert np.array_equal(plane,np.asarray(Image.open(D/'media'/f'a{i}-{z}.png')))
+        for win in ('ct','bone'):
+            with Image.open(D/'media'/f'a{i}-{z}-{win}.png') as im:
+                assert im.size==tuple(a['shape'][:2]) and im.mode=='L'
+                im.verify()
+    print('Verified full masks and windows',i,len(labels))
