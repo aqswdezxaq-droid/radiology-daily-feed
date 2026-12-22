@@ -23,6 +23,7 @@ def build(records, folder):
             raise ValueError('Unsupported mobile record '+key)
         seen.add(key)
         template = {k:f.get(k) for k in FIELDS}
+        if f.get('box'): template['box']=True
         token = encode(template)
         if token not in groups:
             groups[token] = len(templates)

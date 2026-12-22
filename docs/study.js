@@ -2,7 +2,7 @@
 let countdown,filterMode='',filterRegion='',lastId='',profile={events:[],saved:{},notes:{},cards:{},goal:3};
 try{Object.assign(profile,JSON.parse(localStorage.getItem('alfirus-training')||'{}'))}catch{}
 const modes={free:'Volný trénink',locate:'Najdi nález',binary:'Norma, nebo patologie?',choices:'Výběr diagnózy',urgent:'Akutní nálezy',timed:'Na čas',mistakes:'Oprava chyb',review:'Opakování',saved:'Oblíbené'};
-const regions={Thorax:'Hrudník',Abdomen:'Břicho',Spine:'Páteř',CNS:'Mozek'};
+const regions={Thorax:'Hrudník',Abdomen:'Břicho',Spine:'Páteř',CNS:'Mozek',MSK:'Pohybový aparát'};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const shiftDay=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 function storeProfile(){try{localStorage.setItem('alfirus-training',JSON.stringify(profile))}catch{persist=false}}
@@ -26,7 +26,7 @@ function deck(mode,filtered=true){
   if(historyDB[today]?.id===f.id&&!historyDB[today].result)return false;
   const card=profile.cards[f.id];
   switch(mode){
-   case 'locate':return !!f.target;
+   case 'locate':return !!f.target&&!f.box;
    case 'binary':return f.mode==='RTG';
    case 'urgent':return ['case01.png','case04.jpg','case05.jpg','case08.png','case10.jpg','case11.jpg'].includes(f.file);
    case 'mistakes':return card?.result===-1;

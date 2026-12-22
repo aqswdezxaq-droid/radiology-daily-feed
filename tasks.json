@@ -167,5 +167,42 @@
       ],
       "reviewer": "MSD 07_Pancreas"
     }
+  },
+  "08_HepaticVessel": {
+    "cursor": 3131972096,
+    "manifest": "6a22f88bd0ddb21f83808f07fc557243d53358565f2d9aa08e5b0e847caf6431",
+    "film": {
+      "mode": "CT",
+      "history": [
+        "Abdominal CT. Identify the marked target after answering.",
+        "CT břicha. Urči hlavní nález."
+      ],
+      "diagnosis": [
+        "Liver tumour",
+        "Nádor jater"
+      ],
+      "teaching": [
+        "Review the liver tumour region from the published mask.",
+        "Porovnej svůj nález s oblastí nádoru jater ve zdrojové anotaci. Cévní maska je vynechaná."
+      ],
+      "synonyms": [
+        "jaterní nádor",
+        "tumor jater",
+        "nádorová léze jater",
+        "tumor hepatis",
+        "liver tumor",
+        "hepatic tumour",
+        "hepatic tumor"
+      ],
+      "region": "Abdomen",
+      "blind": true,
+      "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "extra": [
+        "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+        "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+      ],
+      "reviewer": "MSD 08_HepaticVessel"
+    }
   }
 }

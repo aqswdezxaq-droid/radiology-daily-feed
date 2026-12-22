@@ -1,6 +1,7 @@
 """Incremental, source-labelled MSD challenges. Never reads the personal library."""
 import hashlib, json, os, re, tarfile, time, urllib.request, zlib, gzip
 from pathlib import Path
+from functools import lru_cache
 import numpy as np
 import nibabel as nib
 
@@ -42,7 +43,8 @@ class Rejected(ValueError):
         super().__init__(reason)
         self.offset=offset
 
-def candidate(task,pos):
+@lru_cache(maxsize=6)
+def manifest_for(task):
     head=read(task,0,131072)
     # Check the on-server dataset manifest, including label definitions and licence.
     i=head.index(('Task'+task+'/dataset.json\x00').encode())
@@ -51,6 +53,14 @@ def candidate(task,pos):
     check(sha(manifest)==tasks[task]['manifest'],'manifest changed')
     info=json.loads(manifest)
     check(info['licence']=='CC-BY-SA 4.0','licence')
+    return info
+
+@lru_cache(maxsize=6)
+def tail_for(task):
+    return read(task,-1,24000000)
+
+def candidate(task,pos):
+    info=manifest_for(task)
     for _ in range(10):
         (kind,name),offset,n=next(members(read(task,pos,8192),task))
         first=pos+offset
@@ -59,7 +69,7 @@ def candidate(task,pos):
         if kind=='imagesTr' and 4096<n<=100000000: break
     else: return pos,None
     check(any(r['image']=='./imagesTr/'+name and r['label']=='./labelsTr/'+name for r in info['training']),'pair')
-    tail=read(task,-1,24000000)
+    tail=tail_for(task)
     for (kind,k),start,size in members(tail,task):
         if kind=='labelsTr' and k==name:
             mask=tail[start:start+size]
@@ -81,8 +91,8 @@ def pack(task,key,start,raw,mask):
     check(a.shape[3:]==((4,) if brain else ()) and np.prod(b.shape)<=90000000 and max(b.shape)<=1024,'dimensions')
     check(nib.aff2axcodes(a.affine)[1:]==('A','S') and np.allclose(np.abs(a.affine[:3,:3]),np.diag(a.header.get_zooms()[:3]),atol=.0001),'orientation')
     seg=np.asarray(nib.as_closest_canonical(b).dataobj).transpose(2,1,0)[:,::-1,::-1]
-    check(set(np.unique(seg))<=set(range(4 if brain else 3 if task.startswith('07') else 2)),'mask labels')
-    if task.startswith('07'):seg=seg==2
+    check(set(np.unique(seg))<=set(range(4 if brain else 3 if task.startswith(('07','08')) else 2)),'mask labels')
+    if task.startswith(('07','08')):seg=seg==2
     seg=seg.astype('u1')
     labels=np.unique(seg).tolist()
     check(labels==([0,1,2,3] if brain else [0,1]),'missing target')
@@ -103,40 +113,3 @@ def pack(task,key,start,raw,mask):
     file='r'+sha(raw)[:12]+'.vol'
     f=dict(tasks[task]['film'],file=file,digest=sha(prefix+raw),credit='Antonelli et al. · MSD · '+key+' · CC BY-SA 4.0')
     return dict(task=task,start=start,size=len(raw),film=f,meta=sha(prefix)),prefix
-
-def run():
-    path=Path('studies.json')
-    state=json.loads(path.read_text()) if path.exists() else dict(cursor={k:v['cursor'] for k,v in tasks.items()},turn=0,studies=[],quarantine=[])
-    folder=Path('masks')
-    folder.mkdir(exist_ok=True)
-    order=sorted(tasks)
-    for _ in range(len(order)):
-        task=order[state['turn']%len(order)]
-        state['turn']+=1
-        pos=state['cursor'][task]
-        if pos is None: continue
-        try:
-            end,result=candidate(task,pos)
-            if result:
-                item,prefix,raw=result
-                name=item['film']['file']
-                if not any(r['film']['file']==name for r in state['studies']):
-                    from mobile import publish
-                    publish(item,prefix,raw)
-                    (folder/(name+'.meta')).write_bytes(prefix)
-                    state['studies'].append(item)
-                    print('Accepted',item['film']['credit'],flush=True)
-            state['quarantine']=[q for q in state['quarantine'] if q['task']!=task or q['pos']!=pos]
-            state['cursor'][task]=end
-            if result: break
-        except Exception as e:
-            print(task,pos,type(e).__name__,str(e),flush=True)
-            if isinstance(e,Rejected): state['cursor'][task]=e.offset
-            state['quarantine'].append(dict(task=task,pos=pos,error=type(e).__name__+' '+str(e)[:100]))
-            state['quarantine']=state['quarantine'][-100:]
-            if requests>=35:break
-    state['requests']=requests
-    state['checked']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
-    Path('next.json').write_text(json.dumps(state,ensure_ascii=False,indent=2))
-    os.replace('next.json',path)
-if __name__=='__main__': run()
