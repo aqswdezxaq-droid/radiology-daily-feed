@@ -104,3 +104,19 @@ body.immersive{padding-bottom:0}
 @media(max-width:600px){#workspace .atTools{flex-wrap:wrap}#workspace .atSwitch button{padding-inline:5px}}
 #workspace .atLabel{max-width:min(19%,174px)}
 #workspace .atPin[aria-pressed=true]{z-index:2}
+.brainControls{display:flex;align-items:center;gap:12px;margin:0 0 9px}
+.brainControls select{max-width:245px}
+.brainControls button{margin-left:auto;color:var(--a)}
+#workspace.testing .brainControls{display:none}
+#workspace .atPin.num{font-size:9px}
+@media(max-width:740px){.brainControls{display:grid;grid-template-columns:1fr auto;gap:4px}.brainControls small{grid-row:2;grid-column:1/-1;font-size:11px}}
+#reportForm textarea{width:100%;font:15px/1.5 inherit;font-family:inherit;font-size:15px;line-height:1.55;border:1px solid var(--line);background:#09111a;color:inherit;padding:12px;border-radius:10px;display:block;margin:6px 0 14px;resize:vertical}
+#reportForm label{font-size:14px;font-weight:600}
+#reportForm .row{flex-wrap:wrap;justify-content:flex-start}
+#reportForm .row button{font-size:14px}
+#reportForm .row select{flex:1}
+#reportForm #kind{max-width:125px}
+#reportForm #reportName{flex-basis:190px}
+#reportForm small{display:block}
+#reportForm #feedback{color:var(--a)}
+#reportForm .copyPart{float:right;font-size:12px;padding:2px 8px;min-height:24px}#reportForm textarea{clear:both;box-sizing:border-box}

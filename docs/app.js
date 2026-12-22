@@ -13,10 +13,10 @@ const local=f=>Object.assign(f,{base:'media/'});
 function show(next){
  if(page==='atlas')stopAtlas();
  if(page==='vol')loadingStudy?.abort();clearInterval(countdown);document.body.classList.remove('wide');page=next;sequence++;window.scrollTo(0,0);
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn"}[page]||page)));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn",reports:"learn"}[page]||page)));
  $('date').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long',timeZone:'Europe/Prague'});
  if(!cases.length)return;
- ({home,practice,learn,quiz,atlas:anatomy,progress,info})[page]()
+ ({home,practice,learn,reports:openReports,quiz,atlas:anatomy,progress,info})[page]()
 }
 const frame='<div class="frame"><div class="view" id="view"><canvas id="canvas"></canvas><div id="loading">Načítám…</div></div><div class="bar"><button id="prev" aria-label="Předchozí řez">‹</button><span id="counter"></span><input aria-label="Řez" id="slider" type="range" min="0"><button id="next" aria-label="Další řez">›</button><button id="zoom" aria-label="Zvětšení">1×</button></div></div>';
 function viewer(count,initial,urls,onTap,onTransform){
@@ -33,7 +33,7 @@ function viewer(count,initial,urls,onTap,onTransform){
  const img=async src=>{const image=new Image();image.crossOrigin='anonymous';image.src=src;await image.decode();return image};
  async function draw(n){
   const tick=++request;pos=Math.max(0,Math.min(count-1,n));slider.value=pos;mask=null;
-  const [url,label,map,chosen]=urls(pos);
+  const [url,label,map,chosen,filter]=urls(pos);
   $('counter').textContent=label;$('prev').disabled=!pos;$('next').disabled=pos===count-1;
   $('loading').textContent='Načítám…';$('loading').hidden=false;canvas.style.visibility='hidden';
   try{
@@ -46,7 +46,7 @@ function viewer(count,initial,urls,onTap,onTransform){
     const rgba=ctx.getImageData(0,0,canvas.width,canvas.height),d=rgba.data;
     const palette=[[36,228,190],[250,169,50],[152,107,254],[16,185,249],[255,65,112],[128,230,62],[223,90,201],[252,103,50]];
     for(let i=0;i<d.length;i+=4){
-     const id=mask[i];if(!id||(chosen&&chosen!==id))continue;
+     const id=mask[i];if(!id||(filter&&!filter(id))||(chosen&&chosen!==id))continue;
      const color=palette[chosen?0:(id-1)%8];
      for(let k=0;k<3;k++)d[i+k]=d[i+k]*.53+color[k]*.47
     }
@@ -158,7 +158,7 @@ function present(f,r,archived,mode=""){
 }
 const titles=['Játra · segmenty I–VIII','CT těla · 111 struktur','Břicho · CT','Břicho · MR','Ramena a paže','Předloktí a ruce','Pánev a stehno','Kolena','Bérce','Kotníky a chodidla'];
 function info(){
- main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.5</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><p id="feedStatus" class="sub"></p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
+ main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.6</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><p id="feedStatus" class="sub"></p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
  const status=$('feedStatus');
  json(root+'status.json').then(d=>{
   if(status.isConnected)status.textContent='Cloud · '+d.total+' / '+d.goal+' případů · '+d.date+' přidáno '+d.added+' · kontrola '+new Date(d.checked).toLocaleString('cs-CZ',{timeZone:'Europe/Prague'})
@@ -168,8 +168,8 @@ function info(){
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}
 async function start(){
  try{
-  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=8')]);
-  indexCases(list.map(local));atlas=regions;selected=Math.max(0,atlas.findIndex(a=>a.i===16));
+  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=9')]);
+  indexCases(list.map(local));atlas=regions;selected=Math.max(0,atlas.findIndex(a=>a.i===17));
   for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.id);
   $('brand').onclick=()=>show('home');show('home');
   update();setInterval(rollover,30000);setInterval(update,3600000);

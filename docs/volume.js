@@ -27,7 +27,7 @@ async function openSeries(id,structure=0,origin=null){
  if(origin)$('leave').textContent='‹ Atlas';
  $('leave').onclick=()=>show(origin?'atlas':'learn');
  try{
-  const h=(await json('series.json')).find(i=>i.id===id);
+  const h=(await json('series.json?v=9')).find(i=>i.id===id);
   const size=h.shape.reduce((a,b)=>a*b);
   const mask=await decodeVolume(h.mask,size,signal);
   let volumes=[];

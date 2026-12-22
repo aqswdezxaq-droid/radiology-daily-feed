@@ -58,3 +58,9 @@ Inspect mobile/status.json for the latest check, batch totals and source split. 
 ## Interactive atlas · Web 1.5
 
 Atlas opens the thin abdominal CT. Select an anatomical region, search in the whole module or limit the index to the displayed plane. The viewer shows sampled axial slices. Pins are inside their source masks. Narrow viewports use numbered markers. Label density is limited, and the index retains all labelled structures. The filmstrip, arrow keys and wheel step through the available slices. Each locator contains one fixed source plane stored as little-endian Int16, shown with physical aspect ratio. Its horizontal line indicates the axial level. Selecting a height snaps to the nearest available slice. Only series with a full volume have the MPR link. No new expert review is implied. Run python3 test_atlas.py with NumPy and Pillow to verify positions and reference data.
+
+## Brain CT and Czech educational report editor
+
+Atlas opens the Muschelli CQ500 population template (CC BY-NC-SA 4.0, provenance and changes in docs/credits.html). The 0.5 mm grid is template spacing. Registered labels are estimates. The 142 annotated previews link to a 352-plane MPR volume. This template is excluded from clinical cases.
+
+Studium → Vzory popisů offers 8 CT and 10 radiograph examples. These independent teaching examples are not validated reports of the displayed images. Custom versions stay in localStorage per template and browser, outside the progress backup. Export as TXT before clearing site data. Never enter patient data.

@@ -1,5 +1,13 @@
 'use strict';
 let atlasLife,atlasScene={style:'labels',positions:new Map(),active:new Map(),only:true};
+const brainGroups={
+ 'Základní anatomie':[4,11,35,36,37,38,39,44,45,51,52,55,56,57,58,59,60,102,103],
+ 'Komory a likvor':[4,11,46,49,50,51,52],
+ 'Hluboké struktury':[23,30,31,32,36,37,47,48,55,56,57,58,59,60,61,62,69,75,76],
+ 'Kmen a mozeček':[35,38,39,40,41,71,72,73],
+ 'Korové oblasti':null,'Všechny oblasti':null
+};
+let brainGroup=0;
 const pinColors=['#45e5ca','#ffc466','#bba6ff','#59bfff','#ff8799','#bded72','#f5a1ed','#ff9469'];
 function stopAtlas(){
  atlasLife?.abort();document.body.classList.remove('atlasPage','immersive')
@@ -8,9 +16,11 @@ function anatomy(){
  stopAtlas();atlasLife=new AbortController();
  const signal=atlasLife.signal,scene=atlasScene,a=atlas[selected];
  document.body.classList.add('atlasPage');
+ const brain=a.i===17;
+ const allowed=k=>!brain||brainGroup===5||(brainGroup===4?k>=100:Object.values(brainGroups)[brainGroup].includes(k));
  const name=k=>a.names[k].split(' · ')[0],color=k=>pinColors[(k-1)%8];
  const base=n=>'media/a'+a.i+'-'+a.slices[n];
- let pos=scene.positions.get(a.i)??(a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
+ let pos=scene.positions.get(a.i)??(brain?a.slices.indexOf(178):a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
  if(pos<0)pos=0;
  let id=scene.active.get(a.i)||0,testing=false,answered=false,correct=0,attempted=0;
  const options=atlas.map((entry,i)=>'<option value="'+i+'">'+esc(entry.title||titles[i])+'</option>').join('');
@@ -19,6 +29,7 @@ function anatomy(){
  <section id="workspace">
  <div class="atTop"><h1>Atlas</h1><select aria-label="Oblast" id="area">${options}</select>
  <button id="test">Vyzkoušet se</button><button id="immerse" aria-label="Zvětšit atlas" title="Zvětšit atlas">⛶</button></div>
+ ${brain?'<div class="brainControls"><select id="group" aria-label="Skupina struktur">'+Object.keys(brainGroups).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select><small>CT šablona CQ500 · odhadované hranice z atlasu · P/L dle pacienta</small><button id="brainReport">Vzor popisu CT ↗</button></div>':''}
  <div class="atGrid">
  <div class="atStudy">
  <div class="atTools"><div id="layers" class="atSwitch"></div><button id="mpr">MPR a 3D ↗</button></div>
@@ -53,7 +64,15 @@ function anatomy(){
  const full=seriesTitles['atlas'+a.i];
  $('mpr').hidden=!full;
  $('mpr').onclick=()=>openSeries('atlas'+a.i,id,{slice:a.slices[pos]});
- const pins=()=>a.pins[pos],here=k=>pins().some(p=>p[0]===k);
+ const pins=()=>a.pins[pos].filter(([k])=>allowed(k)||id===k),here=k=>a.pins[pos].some(p=>p[0]===k);
+ if(brain){
+  $('group').value=brainGroup;
+  $('group').onchange=e=>{
+   brainGroup=+e.target.value;search.value='';choose(0);
+   if(!pins().length){const k=a.ids.find(k=>k&&allowed(k));v.draw(a.slices.indexOf(a.peaks[k]))}
+  };
+  $('brainReport').onclick=()=>openReports(0)
+ }
  function choose(k,go=false){
   if(testing)return;
   id=k;scene.active.set(a.i,id);
@@ -64,7 +83,7 @@ function anatomy(){
  $('clearPick').onclick=()=>choose(0);
  function index(){
   const q=norm(search.value),list=$('organs');
-  const ids=(scene.only&&!q?pins().map(p=>p[0]):a.ids.filter(Boolean)).filter(k=>norm(a.names[k]).includes(q));
+  const ids=(scene.only&&!q?pins().map(p=>p[0]):a.ids.filter(k=>k&&(q||allowed(k)||k===id))).filter(k=>norm(a.names[k]).includes(q));
   scopes.forEach((b,i)=>b.setAttribute('aria-pressed',String((!q&&scene.only)===(i===0))));
   $('count').textContent=ids.length+' / '+(a.ids.length-1);
   const old=list.scrollTop;
@@ -144,7 +163,7 @@ function anatomy(){
   if(!testing)scene.positions.set(a.i,n);
   sync();
   const chosen=testing?id:scene.style==='clean'?-1:id|| (scene.style==='masks'?0:-1);
-  return [base(n)+'.jpg',(a.slices[n]+1)+' / '+a.shape[2],base(n)+'.png',chosen]
+  return [base(n)+'.jpg',(a.slices[n]+1)+' / '+a.shape[2],base(n)+'.png',chosen,brain&&!id?allowed:null]
  },k=>{if(!testing&&a.ids.includes(k))choose(k===id?0:k)},redraw);
  annotations.onpointerdown=e=>e.stopPropagation();
  annotations.onpointerup=e=>e.stopPropagation();
@@ -165,7 +184,7 @@ function anatomy(){
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
  function ask(){
   answered=false;
-  const pool=a.ids.filter(k=>k&&!(k===15&&a.key.startsWith('amos_')));
+  const pool=a.ids.filter(k=>k&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
   id=shuffle(pool.filter(k=>k!==id))[0]||pool[0];
   const choices=shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
   const list=$('possible');list.replaceChildren();

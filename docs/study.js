@@ -72,7 +72,7 @@ function home(){
  const due=deck('review',false).length;
  main.innerHTML='<div class="pagehead"><div><div class="eyebrow">MŮJ PŘEHLED</div><h1>Radiologie</h1></div><span class="tag">'+streak+' dní v řadě</span></div><div class="homegrid"><section><div class="hero"><img alt="" src="'+esc(f.base+f.images[f.focus][0])+'"><div class="herotext"><span class="eyebrow">'+esc(f.mode)+' &nbsp; / &nbsp; '+(daily?.result?'SPLNĚNO':'DNES')+'</span><h2>Denní výzva</h2><p>'+esc(f.history[1])+'</p><button class="primary" id="today">'+(daily?.result?'Zobrazit řešení':daily?.tries.length?'Pokračovat':'Otevřít případ')+' →</button></div></div><div class="card"><div class="row"><b>Dnešní cíl</b><span>'+count+' / '+profile.goal+'</span></div><progress max="'+profile.goal+'" value="'+Math.min(count,profile.goal)+'"></progress><small>'+cases.length+' případů v katalogu · '+due+' k opakování</small></div></section><section><div class="row"><h2>Trénink</h2><button class="link" id="all">Všechny režimy →</button></div><div id="shortcuts"></div></section></div><p class="sub">Pouze pro výuku · Nepoužívej ke klinické diagnostice.</p>';
  $('today').onclick=()=>show('quiz');$('all').onclick=()=>show('practice');
- const items=[['Najdi nález','Označ místo na snímku','media/60a3d5772fe12e8027fb-0.jpg',()=>launch('locate',false)],['Anatomický atlas',atlas.length+' sérií · anatomický test','media/a8-42.jpg',()=>show('atlas')],['Celé série','CT, MR, rekonstrukce a 3D','media/576f926e932b57f7fd3c-2.jpg',()=>show('learn')],[due?'Opakování':'Adaptivní trénink',due?due+' případů na dnešek':levels[levelState(profile.events).level],'media/case01.png',()=>launch(due?'review':'adaptive',false)]];
+ const items=[['Najdi nález','Označ místo na snímku','media/60a3d5772fe12e8027fb-0.jpg',()=>launch('locate',false)],['Anatomický atlas',atlas.length+' sérií · anatomický test','media/a17-178.jpg',()=>show('atlas')],['Celé série','CT, MR, rekonstrukce a 3D','media/576f926e932b57f7fd3c-2.jpg',()=>show('learn')],[due?'Opakování':'Adaptivní trénink',due?due+' případů na dnešek':levels[levelState(profile.events).level],'media/case01.png',()=>launch(due?'review':'adaptive',false)]];
  for(const [title,sub,img,fn] of items){
   const b=action('',()=>{filterMode=filterRegion='';fn()},'shortcut');
   b.innerHTML='<img alt="" src="'+img+'"><span>'+title+'<small>'+sub+'</small></span><i>›</i>';$('shortcuts').append(b)
@@ -137,16 +137,17 @@ const irCards=[
  ['Drenáž','Co může odvádět perkutánní drenáž?','Tekutinu z cílové kolekce pomocí zavedeného drénu.','drainage'],
  ['Angioplastika','K čemu slouží balonek při angioplastice?','Rozšíření zúženého úseku cévy.','angioplasty-and-stenting']
 ];
-const seriesTitles={'60a3d5772fe12e8027fb':'MR mozku · 4 sekvence','576f926e932b57f7fd3c':'CT břicha · série A','3d19b720576fb007805c':'CT břicha · série B','8494b2f966df93a60252':'CT hrudníku',atlas8:'MR jater · segmenty I–VIII',atlas7:'CT těla · 111 struktur',atlas11:'CT kolen · kostní anatomie',atlas15:'CT pankreatu · atlas',atlas16:'CT břicha · anatomie','c6f7b9a1a595149ec7ce':'CT hrudníku · jemné řezy'};
+const seriesTitles={atlas17:'CT mozku · populační šablona','60a3d5772fe12e8027fb':'MR mozku · 4 sekvence','576f926e932b57f7fd3c':'CT břicha · série A','3d19b720576fb007805c':'CT břicha · série B','8494b2f966df93a60252':'CT hrudníku',atlas8:'MR jater · segmenty I–VIII',atlas7:'CT těla · 111 struktur',atlas11:'CT kolen · kostní anatomie',atlas15:'CT pankreatu · atlas',atlas16:'CT břicha · anatomie','c6f7b9a1a595149ec7ce':'CT hrudníku · jemné řezy'};
 function seriesInfo(h){
  const mb=[h.mask,...h.images].flatMap(a=>a.chunks||[a]).reduce((total,part)=>total+part[1],0)/1e6;
  return h.shape[2]+' řezů'+(h.images.length>1?' na sekvenci':'')+' · '+h.spacing[2].toLocaleString('cs-CZ',{maximumFractionDigits:3})+' mm · '+mb.toLocaleString('cs-CZ',{maximumFractionDigits:1})+' MB'
 }
 function learn(){
- main.innerHTML='<div class="eyebrow">STUDIUM</div><h1>Celé série</h1><p class="sub">Otevři objem ve třech rovinách. Soubory se načtou po výběru. První stažení doporučujeme přes Wi-Fi.</p><div id="series" class="tiles"></div><h2>Intervenční radiologie</h2><p class="sub">Devět studijních karet podle CIRSE · základy výkonů</p><div id="cards"></div><h2>Další výuka</h2><p>'+link('https://radiologyassistant.nl/','The Radiology Assistant')+' · '+link('https://radiopaedia.org/','Radiopaedia')+' · '+link('https://www.cirse.org/patients/general-information/ir-procedures/','CIRSE')+'</p><a href="credits.html">Zdroje snímků a licence</a>';
+ main.innerHTML='<div class="eyebrow">STUDIUM</div><h1>Studium</h1><button class="tile" id="reports"><span class="row">Vzory popisů RTG a CT <span class="good">↗</span></span><small>České šablony · nález a závěr · vlastní úpravy</small></button><h2>Celé série</h2><p class="sub">Otevři objem ve třech rovinách. Soubory se načtou po výběru. První stažení doporučujeme přes Wi-Fi.</p><div id="series" class="tiles"></div><h2>Intervenční radiologie</h2><p class="sub">Devět studijních karet podle CIRSE · základy výkonů</p><div id="cards"></div><h2>Další výuka</h2><p>'+link('https://radiologyassistant.nl/','The Radiology Assistant')+' · '+link('https://radiopaedia.org/','Radiopaedia')+' · '+link('https://www.cirse.org/patients/general-information/ir-procedures/','CIRSE')+'</p><a href="credits.html">Zdroje snímků a licence</a>';
+ $('reports').onclick=()=>openReports(0);
  const area=$('series');
  area.textContent='Načítám přehled sérií…';
- json('series.json').then(list=>{
+ json('series.json?v=9').then(list=>{
   area.replaceChildren();
   for(const fine of [true,false]){
    const group=list.filter(h=>(h.series[0]==='CT'&&h.spacing[2]<=1.3)===fine);
