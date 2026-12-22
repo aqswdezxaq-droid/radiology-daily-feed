@@ -68,3 +68,9 @@ Studium → Vzory popisů offers 8 CT and 10 radiograph examples. These independ
 ## Czech image reporting practice
 
 Studium → Popsat snímek starts a blind exercise. The report editor also links to practice by modality and body region, with an explicit random alternative where a match is unavailable. The 12 image-specific examples in docs/dictation.js use fixed catalog IDs and one bundled GRAZPEDWRI-DX image with its reference boxes. The two text fields are in memory only. Clinical prompts are educational context. The comparisons are original teaching summaries of selected images, not original clinical reports. New feed entries do not automatically qualify for this exercise.
+
+## Supplemental head and neck series
+
+Series 19 is the CQ500 CT template cropped to x 112–399, y 192–479 and z 32–175 in series 17. The Diedrichsen MNI dseg was mapped using numerical inversion of Muschelli's MNI-grid LPS displacement field, nearest-neighbour label sampling and intersection with the existing cerebellum. High residuals (≥0.3 mm) and sparse regions 9, 33 and 34 were excluded. The 31 labels are estimates, not CT findings. Geometric checks do not establish clinical accuracy.
+
+Series 20 and 21 use different VerSe 2020 validation CTs, gl144 and verse549. The first uses z 55–179. The second uses z 1200–1459, reversed y, then y 120–407 and x 108–395. Spacing refers to voxel centers. Teaching points are view-only, outside volumetric segmentations and scored tests. Licenses and references in docs/credits.html.

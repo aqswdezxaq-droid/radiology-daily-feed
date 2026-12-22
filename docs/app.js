@@ -168,7 +168,7 @@ function info(){
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}
 async function start(){
  try{
-  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=11')]);
+  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=12')]);
   indexCases(list.map(local));atlas=regions;selected=Math.max(0,atlas.findIndex(a=>a.i===17));
   for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.id);
   $('brand').onclick=()=>show('home');show('home');

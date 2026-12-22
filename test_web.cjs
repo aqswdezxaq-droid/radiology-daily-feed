@@ -100,3 +100,14 @@ for(const [a,groups] of [[brainCT,brainGroups],[neckCT,neckGroups]]){
 assert.equal(neckCT.ids.length-1,24);
 assert.equal(brainCT.shape[0],512);
 `)
+ctx.extraAtlas=data('docs/atlas.json').filter(a=>a.i>=19);
+check(`
+assert.equal(extraAtlas.length,3);
+for(const source of extraAtlas){
+ const a=withTeachingPoints(source);
+ assert.equal(a.ids.length-1,({19:31,20:20,21:16})[a.i]);
+ for(const [,k] of landmarks[a.i])assert.ok(source.ids.includes(k));
+ for(const [z,x,y] of detailPoints[a.i]||[])assert.ok(z>=0&&z<a.shape[2]&&x>=0&&x<a.shape[0]&&y>=0&&y<a.shape[1]);
+ for(const k of a.ids){assert.ok(a.names[k]);if(k)assert.ok(a.pins[a.peaks[k]].some(p=>p[0]===k))}
+}
+`)

@@ -151,3 +151,6 @@ main:has(#dictate){max-width:1220px}
  #workspace:has(.brainControls) .view{height:clamp(300px,92vw,460px)}
  #workspace:has(.brainControls) #canvas{max-width:min(100%,92vw,460px)}
 }
+#workspace .brainControls .seriesTabs{flex-wrap:wrap}
+@media(max-width:1100px){#workspace .brainControls .seriesTabs{flex-basis:100%}}
+#workspace .brainControls .seriesTabs button{margin:0;padding:5px 8px}

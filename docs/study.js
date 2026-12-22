@@ -137,7 +137,7 @@ const irCards=[
  ['Drenáž','Co může odvádět perkutánní drenáž?','Tekutinu z cílové kolekce pomocí zavedeného drénu.','drainage'],
  ['Angioplastika','K čemu slouží balonek při angioplastice?','Rozšíření zúženého úseku cévy.','angioplasty-and-stenting']
 ];
-const seriesTitles={atlas18:'CT krku · C1 až T2',atlas17:'CT mozku · populační šablona','60a3d5772fe12e8027fb':'MR mozku · 4 sekvence','576f926e932b57f7fd3c':'CT břicha · série A','3d19b720576fb007805c':'CT břicha · série B','8494b2f966df93a60252':'CT hrudníku',atlas8:'MR jater · segmenty I–VIII',atlas7:'CT těla · 111 struktur',atlas11:'CT kolen · kostní anatomie',atlas15:'CT pankreatu · atlas',atlas16:'CT břicha · anatomie','c6f7b9a1a595149ec7ce':'CT hrudníku · jemné řezy'};
+const seriesTitles={atlas19:'CT mozečku · projekce MR atlasu',atlas20:'CT krku · detail kostí 1,25 mm',atlas21:'CT krku · krok 0,6 mm',atlas18:'CT krku · C1 až T2',atlas17:'CT mozku · populační šablona','60a3d5772fe12e8027fb':'MR mozku · 4 sekvence','576f926e932b57f7fd3c':'CT břicha · série A','3d19b720576fb007805c':'CT břicha · série B','8494b2f966df93a60252':'CT hrudníku',atlas8:'MR jater · segmenty I–VIII',atlas7:'CT těla · 111 struktur',atlas11:'CT kolen · kostní anatomie',atlas15:'CT pankreatu · atlas',atlas16:'CT břicha · anatomie','c6f7b9a1a595149ec7ce':'CT hrudníku · jemné řezy'};
 function seriesInfo(h){
  const mb=[h.mask,...h.images].flatMap(a=>a.chunks||[a]).reduce((total,part)=>total+part[1],0)/1e6;
  return h.shape[2]+' řezů'+(h.images.length>1?' na sekvenci':'')+' · '+h.spacing[2].toLocaleString('cs-CZ',{maximumFractionDigits:3})+' mm · '+mb.toLocaleString('cs-CZ',{maximumFractionDigits:1})+' MB'
@@ -148,7 +148,7 @@ function learn(){
  $('reports').onclick=()=>openReports(0);
  const area=$('series');
  area.textContent='Načítám přehled sérií…';
- json('series.json?v=11').then(list=>{
+ json('series.json?v=12').then(list=>{
   area.replaceChildren();
   for(const fine of [true,false]){
    const group=list.filter(h=>(h.series[0]==='CT'&&h.spacing[2]<=1.3)===fine);

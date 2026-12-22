@@ -43,3 +43,13 @@ for a in atlas:
                 assert im.size==tuple(a['shape'][:2]) and im.mode=='L'
                 im.verify()
     print('Verified full masks and windows',i,len(labels))
+def mask_for(i):
+    h=next(v for v in series if v['id']=='atlas'+str(i))
+    return np.frombuffer(gzip.decompress((D/'series'/(h['mask'][0]+'.bin')).read_bytes()),dtype='u1').reshape(h['shape'][::-1])
+cerebellum=mask_for(19)
+assert np.all(np.isin(mask_for(17)[32:176,192:480,112:400][cerebellum>0],[38,39,40,41,71,72,73]))
+for i in [20,21]:
+    z=mask_for(i)
+    assert np.unique(z).tolist()==list(range(9))
+    assert np.all(np.diff([np.where(z==k)[0].mean() for k in range(1,9)])<0)
+print('Verified cerebellar containment and C1–T1 order')

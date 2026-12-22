@@ -28,8 +28,63 @@ const neckGroups={
  'Zádové svaly a páteř':[5,6,77,87,88,89,90,91,92,93],
  'Všechny oblasti':null
 };
+const cerebellarGroups={
+ 'Lalůčky a jádra':null,
+ 'Lalůčky I až VI':[1,2,3,4,5,6,7],
+ 'Crus I, Crus II a VIIb':[8,10,11,12,13,14,15,16],
+ 'Lalůčky VIII až X':[17,18,19,20,21,22,23,24,25,26,27,28],
+ 'Vermis':[6,12,15,18,21,24,27],
+ 'Hluboká jádra':[29,30,31,32]
+};
+const vertebraGroups={'C1 až T1':null,'Horní krční páteř':[1,2,3],'Dolní krční páteř':[4,5,6,7,8]};
+// Teaching landmarks on individual axial frames. Never add points to the voxel masks or MPR.
+const detailPoints={
+ 20:[
+  [111,239,79,'Přední oblouk C1','Arcus anterior atlantis'],
+  [111,176,103,'Massa lateralis C1 vpravo','Right lateral mass'],
+  [111,297,115,'Massa lateralis C1 vlevo','Left lateral mass'],
+  [105,239,106,'Zub čepovce','Dens axis'],
+  [105,231,192,'Zadní oblouk C1','Arcus posterior atlantis'],
+  [67,241,84,'Tělo C4','Corpus vertebrae'],
+  [67,187,80,'Foramen transversarium vpravo','Right transverse foramen'],
+  [67,297,92,'Foramen transversarium vlevo','Left transverse foramen'],
+  [67,238,132,'Páteřní kanál','Canalis vertebralis'],
+  [67,230,188,'Trnový výběžek C4','Processus spinosus'],
+  [67,202,145,'Lamina C4 vpravo','Right lamina'],
+  [67,264,153,'Lamina C4 vlevo','Left lamina']
+ ],
+ 21:[
+  [91,101,128,'Vnitřní hrdelní žíla vpravo','Vena jugularis interna dextra'],
+  [91,168,122,'Vnitřní hrdelní žíla vlevo','Vena jugularis interna sinistra'],
+  [91,98,118,'Kývač vpravo','M. sternocleidomastoideus dexter'],
+  [91,176,112,'Kývač vlevo','M. sternocleidomastoideus sinister'],
+  [110,136,96,'Štítná chrupavka','Cartilago thyroidea'],
+  [110,137,113,'Lumen hrtanu','Cavitas laryngis'],
+  [145,136,87,'Tělo jazylky','Corpus ossis hyoidei'],
+  [145,139,116,'Hltan · vzduchový sloupec','Pharynx']
+ ]
+};
+function withTeachingPoints(source){
+ const rows=detailPoints[source.i];
+ if(!rows)return source;
+ const a={...source,names:source.names.slice(),ids:source.ids.slice(),peaks:source.peaks.slice(),pins:source.pins.map(p=>p.slice())};
+ rows.forEach(([z,x,y,title,term],i)=>{
+  const k=9+i;
+  a.names[k]=title+' · '+term;
+  a.ids.push(k);a.peaks[k]=z;a.pins[z].push([k,x,y,0])
+ });
+ return a
+}
+const supplementalInfo={
+ 19:'CQ500 · Diedrichsen · 0,5 mm. Odhad z MR atlasu přenesený na CT šablonu. Hranice nejsou patrné přímo na CT.',
+ 20:'VerSe gl144 · 0,273 × 0,273 × 1,25 mm. Detail kostí. Body jsou orientační, masky pokrývají celé obratle.',
+ 21:'VerSe 549 · 0,977 × 0,977 × 0,60 mm. Šedé zakrytí pochází z anonymizace. Orientační body nejsou segmentace.'
+};
+const neckLevels=[['C1 · atlas',1],['C2 · axis',2],['C3',3],['C4',4],['C5',5],['C6',6],['C7',7],['T1',8]];
 const atlasGroups=new Map();
 const landmarks={
+ 19:[['I–IV',1],['V',3],['VI',5],['Crus I',8],['Crus II',11],['VIIb',14],['VIIIa',17],['VIIIb',20],['IX',23],['X',26],['Nucleus dentatus',29],['Nuclei interpositi',31]],
+ 20:neckLevels,21:neckLevels,
  17:[['Vermis mozečku',72],['IV. komora',11],['Mozkový kmen',35],['Chiasma opticum',69],['Hipokampus',47],['III. komora',4],['Putamen',57],['Thalamus',59],['Postranní komory',51],['Centrální oblast',182],['Precuneus',168]],
  18:[['Lebka',75],['Atlas · C1',87],['Čepovec · C2',88],['C3',89],['C4',90],['Krkavice',14],['C5',91],['C6',92],['C7',93],['T1',100],['Štítná žláza',84],['Průdušnice',85]]
 };
@@ -45,16 +100,20 @@ function stopAtlas(){
 }
 function anatomy(){
  stopAtlas();atlasLife=new AbortController();
- const signal=atlasLife.signal,scene=atlasScene,a=atlas[selected];
+ const signal=atlasLife.signal,scene=atlasScene,a=withTeachingPoints(atlas[selected]);
  document.body.classList.add('atlasPage');
  const brain=a.i===17;
- const neck=a.i===18,groups=brain?brainGroups:neck?neckGroups:null;
- let group=atlasGroups.get(a.i)||0,bone=false,solo=false;
+ const neck=a.i===18,groups=brain?brainGroups:neck?neckGroups:a.i===19?cerebellarGroups:detailPoints[a.i]?vertebraGroups:null;
+ const point=k=>!!detailPoints[a.i]&&k>=9;
+ const defaultBone=a.i===20;
+ const related=[17,19].includes(a.i)?[17,19]:[18,20,21].includes(a.i)?[18,21,20]:[];
+ const sectionNames={17:'Mozek',19:'Mozeček · 31 oblastí',18:'Přehled krku',20:'Detail kostí',21:'Řezy 0,6 mm'};
+ let group=atlasGroups.get(a.i)||0,bone=defaultBone,solo=false;
  const allowed=k=>!groups||(Object.values(groups)[group]?.includes(k)??true);
  const level=k=>a.slices.indexOf(a.peaks[k]);
  const name=k=>a.names[k].split(' · ')[0],color=k=>pinColors[(k-1)%8];
  const base=n=>'media/a'+a.i+'-'+a.slices[n];
- let pos=scene.positions.get(a.i)??(brain?a.slices.indexOf(178):neck?level(92):a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
+ let pos=scene.positions.get(a.i)??(brain?a.slices.indexOf(178):neck?level(92):a.i===19?level(29):a.i===20?67:a.i===21?91:a.i===16?a.slices.indexOf(268):a.slices.indexOf(a.peaks[0]));
  if(pos<0)pos=0;
  let id=scene.active.get(a.i)||0,testing=false,answered=false,correct=0,attempted=0;
  const options=atlas.map((entry,i)=>'<option value="'+i+'">'+esc(entry.title||titles[i])+'</option>').join('');
@@ -64,11 +123,12 @@ function anatomy(){
  <div class="atTop"><h1>Atlas</h1><select aria-label="Oblast" id="area">${options}</select>
  <button id="test">Vyzkoušet se</button><button id="immerse" aria-label="Zvětšit atlas" title="Zvětšit atlas">⛶</button></div>
  ${groups?`<div class="brainControls">
+ <div class="atSwitch seriesTabs">${related.map(k=>'<button data-region="'+k+'" aria-pressed="'+(a.i===k)+'">'+sectionNames[k]+'</button>').join('')}</div>
  <select id="group" aria-label="Skupina struktur">${Object.keys(groups).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')}</select>
  <select id="landmark" aria-label="Přejít na úroveň"><option value="">Přejít na úroveň…</option>${landmarks[a.i].map(([t,k])=>'<option value="'+k+'">'+t+'</option>').join('')}</select>
- <button id="bone" aria-pressed="false">Kostní okno</button>
+ <button id="bone" aria-pressed="${bone}">Kostní okno</button>
  ${brain?'<button id="brainReport">Vzor popisu CT ↗</button>':''}
- <small>${brain?'CQ500 · 0,5 mm · Hranice jsou odhadnuté z atlasu, některé na CT nerozlišíš.':'s1088 · 1,5 mm · Masky krku pokrývají jen části zobrazených struktur.'} P/L dle pacienta.</small></div>`:''}
+ <small>${supplementalInfo[a.i]||(brain?'CQ500 · 0,5 mm · Hranice jsou odhadnuté z atlasu, některé na CT nerozlišíš.':'s1088 · 1,5 mm · Masky krku pokrývají jen části zobrazených struktur.')} P/L dle pacienta.</small></div>`:''}
  <div class="atGrid">
  <div class="atStudy">
  <div class="atTools"><div id="layers" class="atSwitch"></div><button id="mpr">MPR a 3D ↗</button></div>
@@ -103,9 +163,17 @@ function anatomy(){
  };
  const full=seriesTitles['atlas'+a.i];
  $('mpr').hidden=!full;
- $('mpr').onclick=()=>openSeries('atlas'+a.i,id,{slice:a.slices[pos]});
+ $('mpr').onclick=()=>openSeries('atlas'+a.i,point(id)?0:id,{slice:a.slices[pos]});
  const pins=()=>a.pins[pos].filter(([k])=>(!solo&&allowed(k))||id===k),here=k=>a.pins[pos].some(p=>p[0]===k);
  if(groups){
+  for(const b of main.querySelectorAll('[data-region]'))b.onclick=()=>{
+   selected=atlas.findIndex(t=>t.i===+b.dataset.region);anatomy()
+  };
+  if(detailPoints[a.i]){
+   const section=document.createElement('optgroup');section.label='Orientační body na řezu';
+   detailPoints[a.i].forEach((row,j)=>section.append(new Option(row[3],String(j+9))));
+   $('landmark').append(section)
+  }
   $('group').value=group;
   $('group').onchange=e=>{
    group=+e.target.value;atlasGroups.set(a.i,group);search.value='';choose(0);
@@ -128,7 +196,7 @@ function anatomy(){
  function choose(k,go=false,peak=false){
   if(testing)return;
   id=k;if(!id)solo=false;scene.active.set(a.i,id);
-  if(scene.style==='clean'&&k)scene.style='labels';
+  if((scene.style==='clean'||(point(k)&&scene.style==='masks'))&&k)scene.style='labels';
   if(k&&(peak||(go&&!here(k)))){v.reset();v.draw(a.slices.indexOf(a.peaks[k]))}
   else v.refresh()
  }
@@ -158,7 +226,8 @@ function anatomy(){
    $('follow').hidden=!id||testing;
    if(id&&!testing){
     const cuts=a.slices.filter((_,i)=>a.pins[i].some(p=>p[0]===id));
-    $('rangeText').textContent='Maska · '+cuts.length+' řezů · od '+(cuts[0]+1)+' do '+(cuts.at(-1)+1);
+    $('peak').textContent=point(id)?'Zpět na bod':'Největší průřez';
+    $('rangeText').textContent=point(id)?'Orientační bod · řez '+(a.peaks[id]+1)+' · bez odborné validace':'Maska · '+cuts.length+' řezů · od '+(cuts[0]+1)+' do '+(cuts.at(-1)+1);
     $('otherSide').hidden=!counterpart(a,id);
     $('isolate').textContent=solo?'Celá skupina':'Jen výběr';
     $('isolate').setAttribute('aria-pressed',String(solo))
@@ -181,12 +250,12 @@ function anatomy(){
  function annotate(){
   if(signal.aborted)return;
   annotations.replaceChildren();
-  if(canvas.style.visibility==='hidden'||testing||!['labels','pins'].includes(scene.style))return;
+  if(canvas.style.visibility==='hidden'||testing||(!['labels','pins'].includes(scene.style)&&!(point(id)&&scene.style==='masks')))return;
   const r=canvas.getBoundingClientRect(),box=view.getBoundingClientRect(),w=box.width,h=box.height;
   if(!r.width||!w)return;
   const labels=scene.style==='labels'&&w>=520&&innerWidth>600;
   const numbered=scene.style==='labels'&&!labels;
-  const coords=pins().map(([k,x,y])=>({k,x:r.left-box.left+(x+.5)*r.width/a.shape[0],y:r.top-box.top+(y+.5)*r.height/a.shape[1]})).filter(p=>p.x>3&&p.x<w-3&&p.y>4&&p.y<h-4);
+  const coords=pins().filter(([k])=>scene.style!=='masks'||k===id).map(([k,x,y])=>({k,x:r.left-box.left+(x+.5)*r.width/a.shape[0],y:r.top-box.top+(y+.5)*r.height/a.shape[1]})).filter(p=>p.x>3&&p.x<w-3&&p.y>4&&p.y<h-4);
   coords.sort((a,b)=>Number(b.k===id)-Number(a.k===id));
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('width',w);svg.setAttribute('height',h);annotations.append(svg);
@@ -224,7 +293,7 @@ function anatomy(){
   pos=n;annotations.replaceChildren();
   if(!testing)scene.positions.set(a.i,n);
   sync();
-  const chosen=testing?id:scene.style==='clean'?-1:id|| (scene.style==='masks'?0:-1);
+  const chosen=testing?id:point(id)?-1:scene.style==='clean'?-1:id|| (scene.style==='masks'?0:-1);
   return [base(n)+(a.lossless?(bone?'-bone.png':'-ct.png'):'.jpg'),(a.slices[n]+1)+' / '+a.shape[2],base(n)+'.png'+(groups?'?v=11':''),chosen,groups&&!id?allowed:null]
  },k=>{if(!testing&&a.ids.includes(k))choose(k===id?0:k)},redraw);
  annotations.onpointerdown=e=>e.stopPropagation();
@@ -246,7 +315,7 @@ function anatomy(){
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
  function ask(){
   answered=false;
-  const pool=a.ids.filter(k=>k&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
+  const pool=a.ids.filter(k=>k&&!point(k)&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
   id=shuffle(pool.filter(k=>k!==id))[0]||pool[0];
   const choices=shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
   const list=$('possible');list.replaceChildren();
@@ -267,7 +336,7 @@ function anatomy(){
  $('askNext').onclick=ask;
  $('test').onclick=()=>{
   if(testing){anatomy();return}
-  testing=true;bone=false;solo=false;$('workspace').classList.add('testing');
+  testing=true;bone=defaultBone;solo=false;$('workspace').classList.add('testing');
   window.scrollTo(0,0);$('test').textContent='Ukončit test';$('atQuiz').hidden=false;
   $('slider').disabled=$('prev').disabled=$('next').disabled=true;
   ask()
