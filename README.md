@@ -1,6 +1,6 @@
 # Radiology Daily Feed
 
-Public education only. This repository contains no personal workspace, account data or patient uploads. A scheduled GitHub Actions job checks the official Medical Segmentation Decathlon archives and Europe PMC at 03:17 UTC. Run times may vary. Unverified article references are quarantined. No article figures are automatically published.
+Public education only. This repository contains no personal workspace, account data or patient uploads. A scheduled GitHub Actions job checks the official Medical Segmentation Decathlon archives, GRAZPEDWRI-DX and Europe PMC at 03:17 UTC with a catch-up slot at 14:17 UTC. Run times may vary. Unverified article references are quarantined. No article figures are automatically published.
 
 ## Source and licence
 
@@ -8,7 +8,7 @@ Antonelli et al., [The Medical Segmentation Decathlon](https://www.nature.com/ar
 
 ## Scope
 
-Only source-labelled benchmark studies in four predefined tasks qualify. Answer terms describe the dataset target, without patient histories or independent diagnosis. Validation covers the pinned licence manifest, training pair, mask classes, affine agreement, image encoding, target presence, checksums and duplicate source files. It cannot certify clinical accuracy. The source collections are finite. Failed checks are recorded for investigation. Use only for education. Do not rely on these images or answers for medical decisions.
+Only source-labelled benchmark studies in five predefined MSD tasks and the wrist radiograph collection qualify. Answer terms describe the dataset target, without patient histories or independent diagnosis. Validation covers the pinned licence manifest, training pair, mask classes, affine agreement, image encoding, target presence, checksums and duplicate source files. It cannot certify clinical accuracy. The source collections are finite. Failed checks are recorded for investigation. Use only for education. Do not rely on these images or answers for medical decisions.
 
 The worker makes no paid API requests. Use standard hosted Linux runners in public repositories only. Keep write access restricted. Inspect the Actions log and studies.json for failures.
 
@@ -45,3 +45,12 @@ Run python3 catalog.py after updating mobile/cases.json. The scheduled job does 
 Případy → Adaptivní trénink offers four choices, then three free-text attempts with optional hints, then two and one without hints. Four unaided successes among the last five distinct adaptive cases at a level promote the learner. Two successive failures on distinct cases lower the level. Weak regions receive higher sampling weights based on the last 40 training events, with a minimum of three relevant results per region. The daily challenge is independent. These are training rules, without clinical difficulty ratings.
 
 Run node test_web.cjs and node test_scale.cjs with Node 22+ and Python 3. The second test uses temporary metadata derived from existing records. It measures uncompressed JSON sizes, local decoding and selection, checks promotion and demotion, and simulates a corrupt incremental update. It never publishes test records.
+
+
+## Automated growth · Web 1.4
+
+The public workflow runs batch.py on a standard public Linux runner. It checks the Prague date and the committed batch counter before importing. The shared daily target is six, with at most two per source. Reaching 1,000 unique IDs across docs/cases.json and mobile/cases.json stops imports. The scheduled job then only checks the plan. Availability, source quality, hosting capacity and workflow scheduling can affect totals. If fewer than three sources remain, the diversity cap intentionally reduces the daily rate. The goal concerns separate cases, not distinct diagnoses.
+
+The MSD adapter checks a fixed manifest and accepts only annotated training pairs. The new hepatic vessel adapter keeps tumour class 2 only. The separate wrist.py adapter uses [GRAZPEDWRI-DX v2](https://doi.org/10.6084/m9.figshare.14825193.v2), Nagy et al. (2022), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) as stated in the [dataset paper](https://www.nature.com/articles/s41597-022-01328-z). It verifies the dataset version, pinned metadata and annotation hashes, ZIP CRC, projection, author labels and image dimensions. One initial AP view per patient with a fracture bounding box and a positive visibility tag is eligible. Uncertain diagnoses, casts and hardware are excluded. Export omits source filenames and clinical identifiers, redacts annotated text, adjusts contrast, creates a JPEG and adds a rectangle to the solution image. The first 20 SHA-256 characters of the original PNG identify its source. Box labels are excluded from pixel localisation. No new clinical validation is implied.
+
+Inspect mobile/status.json for the latest check, batch totals and source split. studies.json contains cursors, MSD retrieval metadata and recent quarantine entries. The wrist records are web only. The UI shows the last status in Profil → Informace. Failed downloads are retried and an incomplete day can be topped up by the second run. The job rejects duplicate case IDs, repeated source credits and matching central JPEG hashes. Near-duplicates across datasets can still occur. Source articles in feed.json are quarantined. No model or metered API is used.
