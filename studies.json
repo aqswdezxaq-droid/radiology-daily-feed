@@ -2,10 +2,10 @@
   "cursor": {
     "06_Lung": 1062319104,
     "10_Colon": 2322852352,
-    "01_BrainTumour": 88612352,
+    "01_BrainTumour": 98998272,
     "07_Pancreas": 4396576256
   },
-  "turn": 8,
+  "turn": 9,
   "studies": [
     {
       "task": "06_Lung",
@@ -316,9 +316,53 @@
         "reviewer": "MSD 10_Colon"
       },
       "meta": "d00619d86ca8ff966984d168c0733c44acffee5a42589e26e262636511b5506a"
+    },
+    {
+      "task": "01_BrainTumour",
+      "start": 88612864,
+      "size": 10385284,
+      "film": {
+        "file": "r981ac8d5e1a0.vol",
+        "digest": "fdd83c5d9eac788cd7ec06ae8cb18ca4a60e6e42183399ca3f31b1293623024c",
+        "mode": "MR",
+        "history": [
+          "Brain MRI. Compare all four sequences and name the tumour family.",
+          "MR mozku. Porovnej všechny čtyři sekvence a urči skupinu nádorů."
+        ],
+        "diagnosis": [
+          "Glioma",
+          "Gliom"
+        ],
+        "teaching": [
+          "Compare FLAIR, T1 and postcontrast T1 with the published tumour compartments.",
+          "Porovnej FLAIR, T1 a postkontrastní T1 s jednotlivými složkami nádoru v referenční masce."
+        ],
+        "synonyms": [
+          "glioma cerebri",
+          "mozkový gliom",
+          "gliový nádor",
+          "gliom mozku",
+          "gliální nádor",
+          "glial tumour",
+          "glial tumor",
+          "cerebral glioma",
+          "gliom CNS"
+        ],
+        "region": "CNS",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · BRATS_214 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "Compare T1 before and after contrast with FLAIR. The published regions distinguish oedema, non-enhancing tumour and enhancement. This dataset supports a glioma label, not a specific molecular type or grade.",
+          "Porovnej T1 před a po kontrastu s FLAIR. Zdroj rozlišuje edém, nesytící se nádor a sytící se složku. Z dat nelze spolehlivě určit molekulární typ ani stupeň nádoru."
+        ],
+        "reviewer": "MSD 01_BrainTumour"
+      },
+      "meta": "a9587ca05fb460ae0c6fab601a6f1bb4846ded407db4a91ab58ac8fb931f79e9"
     }
   ],
   "quarantine": [],
-  "requests": 6,
-  "checked": "2026-12-21T20:31:40Z"
+  "requests": 4,
+  "checked": "2026-12-22T03:57:48Z"
 }
