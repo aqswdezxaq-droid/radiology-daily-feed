@@ -19,11 +19,13 @@ async function decodeVolume(entry,size,signal,progress){
  if(offset!==size)throw Error('Rozměry');
  return out
 }
-async function openSeries(id,structure=0){
+async function openSeries(id,structure=0,origin=null){
+ if(origin)stopAtlas();
  loadingStudy?.abort();loadingStudy=new AbortController();const {signal}=loadingStudy;
  page='vol';window.scrollTo(0,0);const token=++sequence;
  main.innerHTML='<div class="row"><button id="leave">‹ Studium</button><b>'+seriesTitles[id]+'</b></div><div class="card" id="load">Ověřuji a načítám obrazová data…</div>';
- $('leave').onclick=()=>show('learn');
+ if(origin)$('leave').textContent='‹ Atlas';
+ $('leave').onclick=()=>show(origin?'atlas':'learn');
  try{
   const h=(await json('series.json')).find(i=>i.id===id);
   const size=h.shape.reduce((a,b)=>a*b);
@@ -38,11 +40,11 @@ async function openSeries(id,structure=0){
    volumes.push(new Int16Array((await decodeVolume(entry,size*2,signal,progress)).buffer))
   }
   if(sequence!==token)return;
-  $('load').remove();volumeUI(h,mask,volumes,structure)
+  $('load').remove();volumeUI(h,mask,volumes,structure,origin)
  }catch(e){if(token===sequence){
    main.querySelector('#load')?.remove();
    main.insertAdjacentHTML('beforeend','<p class="msg">Objem se nepodařilo načíst. Ověř připojení a dostupnou paměť zařízení.</p>');
-   main.append(action('Zkusit znovu',()=>openSeries(id,structure)))
+   main.append(action('Zkusit znovu',()=>openSeries(id,structure,origin)))
   }}
 }
 const axesFor=p=>[[0,1,2],[0,2,1],[1,2,0]][p];
@@ -86,7 +88,7 @@ function angleOf(a,b,c){
  if(Math.hypot(x,y)*Math.hypot(u,v)===0)return null;
  return Math.atan2(Math.abs(x*v-y*u),x*u+y*v)*180/Math.PI
 }
-function volumeUI(h,mask,volumes,structure){
+function volumeUI(h,mask,volumes,structure,origin){
  let comparison=null;
  const isAtlas=h.id.startsWith('atlas'),region=atlas.find(a=>'atlas'+a.i===h.id),ct=h.series[0]==='CT';
  const options=list=>list.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('');
@@ -224,6 +226,7 @@ function volumeUI(h,mask,volumes,structure){
   }
   $('model').onclick=()=>surface(h,mask,selected,colors)
  }
+ if(origin)index(origin.slice);
  const resize=new ResizeObserver(()=>{if(!view.isConnected)resize.disconnect();else paint()});resize.observe(view);hint();refresh()
 }
 // Project the boundary voxels of the original labels with a depth buffer.

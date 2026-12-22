@@ -11,6 +11,7 @@ try{historyDB=JSON.parse(localStorage.getItem('alfirus-v1')||'{}')}catch{persist
 function save(){try{localStorage.setItem('alfirus-v1',JSON.stringify(historyDB))}catch{persist=false}}
 const local=f=>Object.assign(f,{base:'media/'});
 function show(next){
+ if(page==='atlas')stopAtlas();
  if(page==='vol')loadingStudy?.abort();clearInterval(countdown);document.body.classList.remove('wide');page=next;sequence++;window.scrollTo(0,0);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn"}[page]||page)));
  $('date').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long',timeZone:'Europe/Prague'});
@@ -18,14 +19,14 @@ function show(next){
  ({home,practice,learn,quiz,atlas:anatomy,progress,info})[page]()
 }
 const frame='<div class="frame"><div class="view" id="view"><canvas id="canvas"></canvas><div id="loading">Načítám…</div></div><div class="bar"><button id="prev" aria-label="Předchozí řez">‹</button><span id="counter"></span><input aria-label="Řez" id="slider" type="range" min="0"><button id="next" aria-label="Další řez">›</button><button id="zoom" aria-label="Zvětšení">1×</button></div></div>';
-function viewer(count,initial,urls,onTap){
+function viewer(count,initial,urls,onTap,onTransform){
  const box=$('view'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),slider=$('slider');
  let pos=initial,mask=null,level=1,tx=0,ty=0,points=new Map(),dist=0,moved=false,origin,request=0;
  slider.max=count-1;slider.hidden=count===1;
  const transform=()=>{
   const bx=(canvas.offsetWidth*(level-1))/2,by=(canvas.offsetHeight*(level-1))/2;
   tx=Math.max(-bx,Math.min(bx,tx));ty=Math.max(-by,Math.min(by,ty));
-  canvas.style.transform='translate('+tx+'px,'+ty+'px) scale('+level+')';$('zoom').textContent=(Math.round(level*10)/10)+'×'
+  canvas.style.transform='translate('+tx+'px,'+ty+'px) scale('+level+')';$('zoom').textContent=(Math.round(level*10)/10)+'×';onTransform?.()
  };
  function scale(z){level=Math.min(5,Math.max(1,z));transform()}
  $('zoom').onclick=()=>scale(level>=3?1:Math.floor(level)+1);
@@ -66,7 +67,7 @@ function viewer(count,initial,urls,onTap){
  box.onpointercancel=e=>points.delete(e.pointerId);
  box.onpointerup=e=>{
   points.delete(e.pointerId);if(points.size)return;
-  if(moved){if(level===1&&Math.abs(e.x-origin.x)>45)draw(pos+(e.x<origin.x?1:-1));return}
+  if(moved){if(!slider.disabled&&level===1&&Math.abs(e.x-origin.x)>45)draw(pos+(e.x<origin.x?1:-1));return}
   if(!$('loading').hidden){draw(pos);return}
   if(mask&&onTap){let r=canvas.getBoundingClientRect(),x=Math.floor((e.x-r.left)*canvas.width/r.width),y=Math.floor((e.y-r.top)*canvas.height/r.height);if(x>=0&&y>=0&&x<canvas.width&&y<canvas.height)onTap(mask[4*(y*canvas.width+x)],pos,x,y,canvas)}
  };
@@ -156,48 +157,8 @@ function present(f,r,archived,mode=""){
  }
 }
 const titles=['Játra · segmenty I–VIII','CT těla · 111 struktur','Břicho · CT','Břicho · MR','Ramena a paže','Předloktí a ruce','Pánev a stehno','Kolena','Bérce','Kotníky a chodidla'];
-function anatomy(){
- const a=atlas[selected];let id=0,visible=true,testing=false;
- const opts=a.ids.map(k=>'<option value="'+k+'">'+esc(a.names[k])+'</option>').join('');
- main.innerHTML='<div class="row"><h1>Atlas</h1><button id="test">Vyzkoušet se</button></div><p><select aria-label="Oblast" id="area">'+atlas.map((entry,i)=>'<option value="'+i+'">'+esc(entry.title||titles[i])+'</option>').join('')+'</select></p>'+frame+'<div class="row controls"><select aria-label="Struktura" id="organ">'+opts+'</select><button id="toggle">Skrýt</button></div><p id="status" class="sub"></p><small>'+a.shape.slice(0,2).join(' × ')+' px · '+a.slices.length+' vybraných řezů · '+esc(a.key)+'</small>';
- $('status').insertAdjacentHTML('afterend','<div id="atlasLinks"></div>');
- if(seriesTitles['atlas'+a.i])$('atlasLinks').append(action('Celý objem · MPR a 3D',()=>openSeries('atlas'+a.i,testing?0:id),'primary'));
- $('organ').parentElement.insertAdjacentHTML('beforebegin','<input type="search" aria-label="Hledat strukturu" id="searchAtlas" placeholder="Hledat v atlasu…">');
- const search=$('searchAtlas');
- search.oninput=()=>{
-  const results=a.ids.filter(k=>norm(a.names[k]).includes(norm(search.value)));
-  organ.innerHTML=results.map(k=>'<option value="'+k+'">'+esc(a.names[k])+'</option>').join('');
-  if(!results.length){$('status').textContent='Zkus jiný název.';return}
-  $('status').textContent=hint;jump(results[0]);toggle.textContent='Skrýt'
- };
- const organ=$('organ'),toggle=$('toggle'),area=$('area');
- area.value=selected;area.onchange=()=>{selected=+area.value;anatomy()};
- const hint='Klepni na strukturu nebo ji vyber v seznamu.';
- $('status').textContent=hint;
- const v=viewer(a.slices.length,a.slices.indexOf(a.peaks[0]),n=>{
-  const z=a.slices[n],src='media/a'+a.i+'-'+z;
-  return [src+'.jpg',(z+1)+' / '+a.shape[2],src+'.png',visible?id:-1]
- },k=>{if(testing||!a.ids.includes(k))return;search.value='';organ.innerHTML=opts;organ.value=id=k;visible=true;toggle.textContent='Skrýt';v.refresh()});
- function jump(k){id=k;visible=true;v.reset();v.draw(a.slices.indexOf(a.peaks[id]))}
- function ask(){const pool=a.ids.filter(k=>k&&k!==id&&!(k===15&&(a.i<2||a.i===16)));jump(pool[Math.floor(Math.random()*pool.length)]);organ.value=0;$('status').textContent='Vyber název tyrkysově označené struktury.';toggle.textContent='Ověřit'}
- $('test').onclick=()=>{
-  testing=!testing;search.hidden=testing;search.value="";organ.innerHTML=opts;
-  $('test').textContent=testing?'Ukončit test':'Vyzkoušet se';
-  if(testing){organ.options[0].text='Vyber strukturu';ask()}
-  else{organ.options[0].text=a.names[0];organ.value=id;toggle.textContent='Skrýt';$('status').textContent=hint}
- };
- organ.onchange=()=>{if(!testing){jump(+organ.value);toggle.textContent='Skrýt'}};
- toggle.onclick=()=>{
-  if(testing){
-   if(toggle.textContent==='Další'){ask();return}
-   if(+organ.value===0)return;
-   $('status').textContent=(+organ.value===id?'Správně! ':'Řešení · ')+a.names[id];toggle.textContent='Další';return
-  }
-  visible=!visible;toggle.textContent=visible?'Skrýt':'Zobrazit';v.refresh()
- }
-}
 function info(){
- main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.4</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><p id="feedStatus" class="sub"></p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
+ main.innerHTML='<h1>O aplikaci</h1><div class="card"><span class="eyebrow">ALFIRUSAPP · WEB 1.5</span><h2>'+cases.length+' případů · '+atlas.length+' sérií atlasu</h2><p>'+esc(cloud)+'</p><p id="feedStatus" class="sub"></p><button id="sync">Aktualizovat katalog</button></div><h2>Přidání na iPhone</h2><p>V Safari otevři nabídku Sdílet, zvol Přidat na plochu a potvrď Přidat.</p><h2>Jak studovat</h2><p>Každý den podle pražského času se otevře jedna výzva. Máš tři pokusy v češtině nebo angličtině. Automatické hodnocení rozpozná jen uložená synonyma. Řezy měň posuvníkem nebo tahem do strany. Přibližuj dvěma prsty.</p><p>Pouze pro výuku. Kvízy používají vybrané řezy. Studium navíc obsahuje celé výukové objemy. Krátká zadání u jednotlivých ilustrací jsou modelová. Anotace ani překlady neprošly novou odbornou revizí. Nepoužívej k diagnostice.</p><p>'+(persist?'Historie zůstává v tomto prohlížeči.':'Ukládání v tomto prohlížeči není dostupné.')+' Smazání dat webu odstraní historii. Aplikace nesynchronizuje osobní data s Macem. Nové snímky vyžadují internet.</p><h2>Zdroje a licence</h2><p>'+'<a href="credits.html">Atlas a obrazové série</a>'+'</p><details><summary>Autoři jednotlivých snímků · obsahuje řešení</summary>'+cases.filter(f=>!f.overlay).map(f=>'<p>'+link(f.origin,f.credit)+(f.license?' · '+link(f.license,'Licence'):'')+'</p>').join('')+'</details><p>'+link('https://github.com/aqswdezxaq-droid/radiology-daily-feed/actions','Stav automatického doplňování')+'</p>';
  const status=$('feedStatus');
  json(root+'status.json').then(d=>{
   if(status.isConnected)status.textContent='Cloud · '+d.total+' / '+d.goal+' případů · '+d.date+' přidáno '+d.added+' · kontrola '+new Date(d.checked).toLocaleString('cs-CZ',{timeZone:'Europe/Prague'})
@@ -207,8 +168,8 @@ function info(){
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}
 async function start(){
  try{
-  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json')]);
-  indexCases(list.map(local));atlas=regions;
+  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=8')]);
+  indexCases(list.map(local));atlas=regions;selected=Math.max(0,atlas.findIndex(a=>a.i===16));
   for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.id);
   $('brand').onclick=()=>show('home');show('home');
   update();setInterval(rollover,30000);setInterval(update,3600000);

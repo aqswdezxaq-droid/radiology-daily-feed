@@ -1,0 +1,106 @@
+body.atlasPage{max-width:1680px;padding-inline:clamp(10px,1.5vw,26px);padding-bottom:calc(83px + env(safe-area-inset-bottom))}
+.atlasPage header{height:52px;margin:0;font-size:18px}
+.atlasPage main{max-width:none}
+.atTop,.atTools,.atFoot,.atSwitch{display:flex;align-items:center;gap:8px}
+.atTop{padding:10px 0}
+.atTop h1{font-size:23px;margin-right:8px}
+#workspace button,#workspace input,#workspace select{min-height:36px;font-size:14px;border-radius:8px}
+#workspace button:hover{border-color:var(--a)}
+#workspace #area{width:min(380px,45vw);font-weight:550;padding:7px}
+#test{margin-left:auto;color:var(--a)}
+#workspace #immerse{font-size:20px;padding:4px 11px}
+.atGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,23vw,338px);gap:12px}
+.atStudy,.atSide{min-width:0;border-radius:15px;overflow:hidden;border:1px solid var(--line);background:#101a24}
+.atTools{justify-content:space-between;padding:7px 10px}
+.atSwitch{gap:2px;background:#0b131c;border-radius:10px;padding:3px}
+#workspace .atSwitch button{padding:5px 12px;color:#acbdcb;background:transparent;border:0;min-height:30px;font-size:13px;font-weight:550}
+#workspace .atSwitch button[aria-pressed=true]{background:#1b3d3b;color:#77f5d4}
+#workspace #mpr{background:none;color:var(--a);border:0;font-size:13px;padding:6px}
+#workspace .frame{border:0;border-radius:0;margin:0}
+#workspace .view{height:clamp(345px,calc(100svh - 396px),880px);background:#010405}
+#workspace #canvas{max-width:calc(100% - 190px);max-height:99%;cursor:crosshair}
+#workspace .bar{border-block:1px solid #223343;background:#0a1017;min-height:40px}
+#workspace .bar button{font-size:18px}
+#workspace #zoom{font-size:14px}
+.atAxis,.atPlane{position:absolute;top:10px;font:11px ui-monospace,monospace;letter-spacing:1px;pointer-events:none;color:#b1c6d9;text-shadow:0 1px 3px #000}
+.atAxis{right:12px}.atPlane{left:12px}
+#annotations{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#annotations svg{position:absolute;inset:0;filter:drop-shadow(0 1px 1px #000)}
+#workspace .atPin,#workspace .atLabel{position:absolute;pointer-events:auto;background:#0b111ae8;color:#eef8ff;border:1px solid #344452;min-height:0}
+#workspace .atLabel{transform:translateY(-50%);padding:5px 7px;font-size:12px;line-height:16px;max-width:min(23%,174px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:3px solid var(--pin);border-radius:5px}
+#workspace .atLabel[aria-pressed=true],#workspace .atLabel:hover{color:var(--pin);border-color:var(--pin)}
+#workspace .atPin{transform:translate(-50%,-50%);width:10px;height:10px;border:1.5px solid #000;background:var(--pin);border-radius:50%;box-shadow:0 0 0 1px #ffffff90;padding:0}
+#workspace .atPin:after{content:'';position:absolute;inset:-6px}
+#workspace .atPin[aria-pressed=true],#workspace .atPin:hover{box-shadow:0 0 0 3px #fff}
+#strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;padding:8px 10px 4px}
+#workspace #strip button{background:#000;padding:0;overflow:hidden;position:relative;height:clamp(40px,7.2svh,78px);border:2px solid transparent;border-radius:6px}
+#strip img{width:100%;height:100%;object-fit:contain;opacity:.72}
+#strip span{position:absolute;bottom:1px;left:2px;background:#000a;border-radius:3px;font:10px ui-monospace,monospace;padding:1px 3px}
+#workspace #strip button[aria-pressed=true]{border-color:var(--a);color:var(--a)}
+#strip button:is(:hover,[aria-pressed=true]) img{opacity:1}
+.atFoot{padding:4px 12px;min-height:39px;font-size:13px;color:#c0d3de;justify-content:space-between}
+#workspace #clearPick{background:none;color:var(--a);padding:3px;border:0;font-size:12px;min-height:30px;flex-shrink:0}
+.atSide{position:relative}
+#refs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 10px 0}
+#workspace .refView{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;height:144px;padding:22px 0 0}
+.refView span{position:absolute;top:5px;left:7px;color:#c6d7e5;font-size:11px}
+.refView div{position:relative;width:100%;cursor:crosshair}
+.refView canvas{width:100%;height:100%;object-fit:fill;inset:0}
+.refView i{position:absolute;left:0;right:0;height:1.5px;background:#49ffcf;box-shadow:0 0 4px #062932;pointer-events:none}
+.atIndex{position:absolute;inset:164px 0 0;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+.atIndex h2,#atQuiz h2{margin:4px 0;font-size:17px}
+#workspace #searchAtlas{margin:0;padding:7px 10px;background:#09121b}
+#scope button{flex:1}
+#organs{overflow-y:auto;scrollbar-width:thin;font-size:13px;overscroll-behavior:contain}
+#workspace #organs button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:6px;background:none;padding:7px 8px;line-height:18px;min-height:36px;font-size:13px;font-weight:450}
+#workspace #organs button:hover{background:#1b2c39}
+#workspace #organs button[aria-pressed=true]{background:#19423f;color:var(--a)}
+#organs i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--pin)}
+#organs small{margin-left:auto;font-size:10px;color:#839aaf}
+.atMeta{text-align:center;font-size:11px;color:var(--muted);padding:8px;line-height:1.5}
+.immersive header,.immersive nav,.testing .atIndex,.testing #refs,.testing #strip,.testing .atTools,.testing .bar>*:not(#zoom):not(#counter){display:none}
+body.immersive{padding-bottom:0}
+.immersive #workspace .view{height:calc(100svh - 268px)}
+#atQuiz{padding:15px}
+#atQuiz .right{border-color:var(--a);opacity:1;color:var(--a)}
+#atQuiz .wrong{border-color:#ffac91;opacity:1;color:#ffac91}
+#workspace.testing .view{height:clamp(380px,calc(100svh - 305px),960px)}
+@media(max-width:1000px){#workspace #canvas{max-width:100%}#workspace .atSwitch button{padding-inline:7px}}
+@media(max-width:839px){
+.atGrid{display:block}.atSide{margin-top:9px;display:flex;flex-direction:column}
+.atIndex{position:static;padding:11px;order:-1}#organs{max-height:255px}
+#workspace .view{height:clamp(265px,44svh,520px)}
+#refs{padding:0 10px 12px}
+#workspace #searchAtlas{font-size:16px}
+#workspace .atPin{width:13px;height:13px}
+#workspace.testing .view{height:40svh}
+#possible{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#possible button{padding:9px;margin:0}
+#atQuiz{padding:10px}#atQuiz p{margin:5px 0}#askNext{margin-top:8px}
+}
+@media(max-width:600px){
+.atlasPage header{height:45px}
+.atTop h1{display:none}.atTop{gap:5px;padding:7px 0}
+#workspace #area{flex:1;width:0;font-size:15px}
+#workspace #test{padding:7px;font-size:12px}
+#workspace .atSwitch button{padding:6px;font-size:12px}
+.atTools{padding:5px;gap:0}
+#workspace #mpr{font-size:11px;padding:2px}
+#workspace .bar{gap:3px;padding:0 4px}
+#workspace .bar button{min-width:32px}
+#strip{gap:3px;padding:5px}
+#strip span{font-size:9px}
+.atFoot{font-size:12px}
+#workspace .atLabel{display:none}
+}
+#annotations svg{width:100%;height:100%}
+#workspace .atPin.num{font:700 10px/17px ui-monospace,monospace;width:19px;height:19px;color:#02090f;text-align:center;border:1px solid #071522}
+#organs i{display:flex;justify-content:center;align-items:center;font:700 11px ui-monospace,monospace;color:#071522}
+#organs i:not(:empty){width:23px;height:19px;border-radius:6px}
+#workspace .atPin.dim,#workspace .atLabel.dim{opacity:.55}
+.atGrid{--gutter:clamp(0px,12vw,166px)}
+@media(min-width:1001px){#workspace #canvas{max-width:calc(100% - var(--gutter)*2)}}
+@media(min-width:840px) and (max-width:1000px){#workspace #canvas{max-width:calc(100% - 160px)}}
+@media(max-width:600px){#workspace .atTools{flex-wrap:wrap}#workspace .atSwitch button{padding-inline:5px}}
+#workspace .atLabel{max-width:min(19%,174px)}
+#workspace .atPin[aria-pressed=true]{z-index:2}
