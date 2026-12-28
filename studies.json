@@ -1,11 +1,11 @@
 {
   "cursor": {
-    "06_Lung": 1882609664,
-    "10_Colon": 2490450944,
-    "01_BrainTumour": 167992832,
-    "07_Pancreas": 4571462144,
-    "GRAZPEDWRI-DX": 4,
-    "08_HepaticVessel": 3307236352
+    "06_Lung": 1968487936,
+    "10_Colon": 2518184448,
+    "01_BrainTumour": 176977920,
+    "07_Pancreas": 4603650048,
+    "GRAZPEDWRI-DX": 5,
+    "08_HepaticVessel": 3320646144
   },
   "turn": 9,
   "studies": [
@@ -1855,6 +1855,225 @@
         "credit": "Antonelli et al. · MSD · hepaticvessel_369 · CC BY-SA 4.0"
       },
       "meta": "cfaecd51966627262abff3da85c9e83b1c33bf96dd8cac7aea0fc048cb873133"
+    },
+    {
+      "task": "01_BrainTumour",
+      "start": 167993344,
+      "size": 8984072,
+      "film": {
+        "file": "r0a6b0cc31559.vol",
+        "digest": "5afd5cf67ec25c99cfc04468037b38a39916a0e876fd7c0ad78445846035b8af",
+        "mode": "MR",
+        "history": [
+          "Brain MRI. Compare all four sequences and name the tumour family.",
+          "MR mozku. Porovnej všechny čtyři sekvence a urči skupinu nádorů."
+        ],
+        "diagnosis": [
+          "Glioma",
+          "Gliom"
+        ],
+        "teaching": [
+          "Compare FLAIR, T1 and postcontrast T1 with the published tumour compartments.",
+          "Porovnej FLAIR, T1 a postkontrastní T1 s jednotlivými složkami nádoru v referenční masce."
+        ],
+        "synonyms": [
+          "glioma cerebri",
+          "mozkový gliom",
+          "gliový nádor",
+          "gliom mozku",
+          "gliální nádor",
+          "glial tumour",
+          "glial tumor",
+          "cerebral glioma",
+          "gliom CNS"
+        ],
+        "region": "CNS",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · BRATS_426 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "Compare T1 before and after contrast with FLAIR. The published regions distinguish oedema, non-enhancing tumour and enhancement. This dataset supports a glioma label, not a specific molecular type or grade.",
+          "Porovnej T1 před a po kontrastu s FLAIR. Zdroj rozlišuje edém, nesytící se nádor a sytící se složku. Z dat nelze spolehlivě určit molekulární typ ani stupeň nádoru."
+        ],
+        "reviewer": "MSD 01_BrainTumour"
+      },
+      "meta": "41fe128e89632440bf4bdea2babe6448ad230516e9ef26ac24886c74c1d9842e"
+    },
+    {
+      "task": "06_Lung",
+      "start": 1882611200,
+      "size": 85876450,
+      "film": {
+        "file": "r1852f1f0a6d3.vol",
+        "digest": "020c9cbbc311fbff219cb2a126d0013f7205dfa15096ef1f194273a533d839ca",
+        "mode": "CT",
+        "history": [
+          "Chest CT. Review both lungs in lung and soft-tissue windows.",
+          "CT hrudníku. Prohlédni obě plíce v plicním a měkkotkáňovém okně."
+        ],
+        "diagnosis": [
+          "Lung cancer",
+          "Karcinom plic"
+        ],
+        "teaching": [
+          "Locate the primary lesion in the reference mask. Compare the lung and mediastinal windows.",
+          "Lokalizuj primární lézi pomocí referenční masky. Srovnej plicní a mediastinální okno."
+        ],
+        "synonyms": [
+          "plicní karcinom",
+          "karcinom plíce",
+          "bronchogenní karcinom",
+          "karcinom bronchu",
+          "bronchogenní ca",
+          "NSCLC",
+          "nemalobuněčný karcinom plic",
+          "non-small cell lung cancer",
+          "pulmonary carcinoma",
+          "carcinoma pulmonis",
+          "rakovina plic",
+          "ca plic",
+          "primární karcinom plic"
+        ],
+        "region": "Thorax",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · lung_028 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The reference mask identifies the primary lung tumour. It does not label every opacity. The cohort has non-small cell cancer. Histology cannot be established from the scan alone.",
+          "Referenční maska vyznačuje primární plicní nádor. Další opacity nemusí být označeny. Soubor zahrnuje nemalobuněčné karcinomy. Histologický typ nelze určit jen z CT."
+        ],
+        "reviewer": "MSD 06_Lung"
+      },
+      "meta": "033daf2fb3ce54b7398516ef570709d1cd0999dcf65fd01d6cc1e4af3e3f0599"
+    },
+    {
+      "task": "07_Pancreas",
+      "start": 4571462656,
+      "size": 32187040,
+      "film": {
+        "file": "r0697e2e2918d.vol",
+        "digest": "b019890091951c688b5b9eee7a0808e78dcd9b9617eaf0fba427c58e5b93e428",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Pancreatic tumour",
+          "Nádor pankreatu"
+        ],
+        "teaching": [
+          "Review the pancreatic contour and the duct in relation to the marked lesion.",
+          "Porovnej konturu pankreatu a průběh vývodu s polohou označené léze."
+        ],
+        "synonyms": [
+          "pancreatic cancer",
+          "karcinom pankreatu",
+          "nádor slinivky",
+          "tumor pankreatu",
+          "carcinoma pancreatis",
+          "tumor pankreatu",
+          "nádor pankreatu",
+          "tumor slinivky",
+          "pankreatický tumor",
+          "pancreatic tumor"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · pancreas_404 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 07_Pancreas"
+      },
+      "meta": "e9e31625eec8aa8649c9640dd77c86bfa20e1f13dac60509f7842490c2ebe95a"
+    },
+    {
+      "task": "08_HepaticVessel",
+      "start": 3307237888,
+      "size": 13407803,
+      "film": {
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the marked target after answering.",
+          "CT břicha. Urči hlavní nález."
+        ],
+        "diagnosis": [
+          "Liver tumour",
+          "Nádor jater"
+        ],
+        "teaching": [
+          "Review the liver tumour region from the published mask.",
+          "Porovnej svůj nález s oblastí nádoru jater ve zdrojové anotaci. Cévní maska je vynechaná."
+        ],
+        "synonyms": [
+          "jaterní nádor",
+          "tumor jater",
+          "nádorová léze jater",
+          "tumor hepatis",
+          "liver tumor",
+          "hepatic tumour",
+          "hepatic tumor"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 08_HepaticVessel",
+        "file": "r65ddc14d3079.vol",
+        "digest": "543478c4c6f1ab4624cd7a22fb5f5020a871c891d5feb439cd6d120663a034c3",
+        "credit": "Antonelli et al. · MSD · hepaticvessel_269 · CC BY-SA 4.0"
+      },
+      "meta": "4f27ee6038595db45bf430ef698ba001b8e524449ec43f9b60557b83fe274f4a"
+    },
+    {
+      "task": "10_Colon",
+      "start": 2490452480,
+      "size": 27731556,
+      "film": {
+        "file": "r047f37521459.vol",
+        "digest": "a9e52469c39f2ecd592f4480e9eef880e0cd7fe4055f3aaa9c7f4edd6c31b654",
+        "mode": "CT",
+        "history": [
+          "Abdominal CT. Identify the primary pathology.",
+          "CT břicha. Urči hlavní patologii."
+        ],
+        "diagnosis": [
+          "Colon cancer",
+          "Karcinom tračníku"
+        ],
+        "teaching": [
+          "Trace the bowel wall through consecutive slices. The reference mask marks the primary colonic tumour.",
+          "Sleduj střevní stěnu na sousedních řezech. Referenční maska označuje primární nádor tračníku."
+        ],
+        "synonyms": [
+          "kolorektální karcinom",
+          "karcinom kolon",
+          "karcinom tlustého střeva",
+          "carcinoma coli",
+          "colorectal cancer"
+        ],
+        "region": "Abdomen",
+        "blind": true,
+        "credit": "Antonelli et al. · MSD · colon_122 · CC BY-SA 4.0",
+        "origin": "https://www.nature.com/articles/s41467-022-30695-9",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "extra": [
+          "The source mask identifies a target lesion. It does not establish histological subtype or stage.",
+          "Zdrojová maska vymezuje cílovou lézi. Neurčuje histologický podtyp ani stadium."
+        ],
+        "reviewer": "MSD 10_Colon"
+      },
+      "meta": "42ab520fdda7196a163472627dd76b1af4e4a68d6a93dbfa4e36a2065a4d6262"
     }
   ],
   "quarantine": [
@@ -1879,21 +2098,21 @@
       "error": "ValueError"
     }
   ],
-  "requests": 39,
-  "checked": "2026-12-27T04:07:14Z",
+  "requests": 37,
+  "checked": "2026-12-28T04:19:40Z",
   "batch": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "sources": {
-      "10_Colon": 1,
       "GRAZPEDWRI-DX": 1,
       "01_BrainTumour": 1,
       "06_Lung": 1,
       "07_Pancreas": 1,
-      "08_HepaticVessel": 1
+      "08_HepaticVessel": 1,
+      "10_Colon": 1
     },
     "added": 6,
-    "total": 76,
+    "total": 82,
     "goal": 1000
   },
-  "rotation": 6
+  "rotation": 1
 }
