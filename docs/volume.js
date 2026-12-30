@@ -1,22 +1,45 @@
 'use strict';
 let loadingStudy;
-async function decodeVolume(entry,size,signal,progress){
- const chunks=entry.chunks||[entry],out=new Uint8Array(size);
- let offset=0;
- for(const [i,[file,length,digest]] of chunks.entries()){
- if(signal.aborted)throw Error('Zrušeno');
- progress?.(i+1,chunks.length);
-
- const r=await fetch('series/'+file+'.bin'+(file.startsWith('atlas17')?'?v=11':''),{signal});
- if(!r.ok)throw Error('HTTP '+r.status);
- const buffer=await r.arrayBuffer();
- const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
- if(buffer.byteLength!==length||sha!==digest)throw Error('Kontrola integrity');
- const reader=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
-
- for(;;){const {value,done}=await reader.read();if(done)break;if(signal.aborted)throw Error();out.set(value,offset);offset+=value.length}
+async function verifiedBlock([file,length,digest],signal){
+ const url='series/'+file+'.bin'+(file.startsWith('atlas17')?'?v=11':'');
+ for(const cache of ['default','reload']){
+  const r=await fetch(url,{signal,cache});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const buffer=await r.arrayBuffer();
+  if(buffer.byteLength!==length)continue;
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(sha===digest)return new Uint8Array(buffer)
  }
- if(offset!==size)throw Error('Rozměry');
+ throw Error('Kontrola integrity')
+}
+async function decodeVolume(entry,h,signal,progress){
+ const [w,height,depth]=h.shape;
+ const out=new VoxelStore(w*height*depth);
+ if(entry===h.mask){
+  const bytes=await verifiedBlock(entry,signal);
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  try{
+   while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(signal.aborted)throw Error('Zrušeno');
+    out.append(value)
+   }
+  }finally{await reader.cancel()}
+ }else{
+  if(entry.codec!=='VXL1')throw Error('Verze dat');
+  for(const [i,part] of entry.chunks.entries()){
+   progress(i+1,entry.chunks.length);
+   const bytes=await verifiedBlock(part,signal);
+   if(signal.aborted)throw Error('Zrušeno');
+   const count=w*height*part[3];
+   if(!Number.isSafeInteger(count)||count<=0||count>3145728)throw Error('Rozměry');
+   out.append(decodeSlab(bytes,w,count));
+   // Let Safari process touch, cancellation and paint between slabs.
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
+ }
+ if(out.written!==out.length)throw Error('Rozměry');
  return out
 }
 async function openSeries(id,structure=0,origin=null){
@@ -27,17 +50,16 @@ async function openSeries(id,structure=0,origin=null){
  if(origin)$('leave').textContent='‹ Atlas';
  $('leave').onclick=()=>show(origin?'atlas':'learn');
  try{
-  const h=(await json('series.json?v=12')).find(i=>i.id===id);
-  const size=h.shape.reduce((a,b)=>a*b);
-  const mask=await decodeVolume(h.mask,size,signal);
+  const h=(await json('series.json?v=16')).find(i=>i.id===id);
+  const mask=await decodeVolume(h.mask,h,signal);
   let volumes=[];
   for(const entry of h.images){
    if(sequence!==token)return;
    const progress=(i,n)=>{
     if(sequence!==token)return;
-    $('load').textContent=n>1?'Načítám CT · část '+i+' / '+n:'Načítám sérii '+(volumes.length+1)+' / '+h.images.length;
+    $('load').textContent=n>1?'Načítám '+h.series[0]+' · část '+i+' / '+n:'Načítám sérii '+(volumes.length+1)+' / '+h.images.length;
    };
-   volumes.push(new Int16Array((await decodeVolume(entry,size*2,signal,progress)).buffer))
+   volumes.push(await decodeVolume(entry,h,signal,progress))
   }
   if(sequence!==token)return;
   $('load').remove();volumeUI(h,mask,volumes,structure,origin)
@@ -71,13 +93,13 @@ function focusVoxel(h,mask,id){
  const [w,n]=h.shape,z=h.peaks[id],start=z*w*n;
  let sx=0,sy=0,count=0;
  for(let i=0;i<w*n;i++){
-  const label=mask[start+i];if(!label||(id&&label!==id))continue;
+  const label=mask.at(start+i);if(!label||(id&&label!==id))continue;
   sx+=i%w;sy+=Math.floor(i/w);count++
  }
  if(!count)return [Math.floor(w/2),Math.floor(n/2),z];
  let best=Infinity,point;
  for(let i=0;i<w*n;i++){
-  const label=mask[start+i];if(!label||(id&&label!==id))continue;
+  const label=mask.at(start+i);if(!label||(id&&label!==id))continue;
   const x=i%w,y=Math.floor(i/w),dist=((x-sx/count)*h.spacing[0])**2+((y-sy/count)*h.spacing[1])**2;
   if(dist<best){point=[x,y,z];best=dist}
  }
@@ -88,12 +110,26 @@ function angleOf(a,b,c){
  if(Math.hypot(x,y)*Math.hypot(u,v)===0)return null;
  return Math.atan2(Math.abs(x*v-y*u),x*u+y*v)*180/Math.PI
 }
+function planeNames(){
+ return document.documentElement.lang.startsWith('en')?['Axial','Coronal','Sagittal']:['Axiální','Koronární','Sagitální']
+}
+function planeButtons(container,current,select,openCurrent=false){
+ planeNames().forEach((label,i)=>{
+  const button=action(label,()=>{if(openCurrent||button.getAttribute('aria-pressed')!=='true')select(i)});
+  button.setAttribute('aria-pressed',String(i===current));
+  container.append(button)
+ })
+}
+function atlasFocus(origin,fallback){
+ const [x,y]=origin.xy||fallback;
+ return [x,y,origin.slice]
+}
 function volumeUI(h,mask,volumes,structure,origin){
  let comparison=null;
- const isAtlas=h.id.startsWith('atlas'),region=atlas.find(a=>'atlas'+a.i===h.id),ct=h.series[0]==='CT';
+ const region=atlas.find(a=>'atlas'+a.i===h.id),ct=h.series[0]==='CT';
  const options=list=>list.map((t,i)=>'<option value="'+i+'">'+esc(t)+'</option>').join('');
  const presets=['Vlastní','Měkké tkáně','Plíce','Kost','Mozek'];
- main.insertAdjacentHTML('beforeend','<div class="row controls"><select aria-label="Rovina" id="plane">'+options(['Axiální','Koronární','Sagitální'])+'</select><select id="contrast" aria-label="Zobrazení">'+options(ct?presets:h.series)+'</select><button id="expand" aria-label="Zvětšit plochu">⛶</button></div><div class="frame"><div id="viewport"><canvas id="scan"></canvas><canvas id="markers" aria-hidden="true"></canvas><span id="side"></span></div><div class="bar"><button id="backSlice">‹</button><span id="pos"></span><input aria-label="Řez" id="depth" type="range" min="0"><button id="forth">›</button></div></div><div class="row"><select id="tool" aria-label="Nástroj">'+options(['Listovat','Vzdálenost','Úhel','Hodnota bodu','Posun'])+'</select><input id="enlarge" aria-label="Zvětšení" type="range" min="1" max="4" value="1" step="0.1"><button id="reset">Obnovit</button></div><small id="planeHint"></small><p id="measurement" class="good"></p><div class="row controls"><label>WW <input type="number" id="width" min="1" max="65535"></label><label>WL <input type="number" id="level" min="-32768" max="32767"></label><button id="mask">Zvýraznit</button></div><div id="labels"></div><small>'+esc(h.source)+' · '+h.shape.join(' × ')+' · '+h.spacing.map(s=>s.toFixed(3)).join(' × ')+' mm<br>Jen pro výuku. Odhad v rovině řezu, bez ověření kalibrace. Intenzity nejsou klinicky ověřené HU. <a href="credits.html">Zdroje</a></small>');
+ main.insertAdjacentHTML('beforeend','<div class="planeBar" role="group" aria-label="Rovina" id="plane"></div><div class="row controls"><select id="contrast" aria-label="Zobrazení">'+options(ct?presets:h.series)+'</select><button id="expand" aria-label="Zvětšit plochu">⛶</button></div><div class="frame"><div id="viewport"><canvas id="scan"></canvas><canvas id="markers" aria-hidden="true"></canvas><span id="side"></span></div><div class="bar"><button id="backSlice">‹</button><span id="pos"></span><input aria-label="Řez" id="depth" type="range" min="0"><button id="forth">›</button></div></div><div class="row"><select id="tool" aria-label="Nástroj">'+options(['Listovat','Vzdálenost','Úhel','Hodnota bodu','Posun'])+'</select><input id="enlarge" aria-label="Zvětšení" type="range" min="1" max="4" value="1" step="0.1"><button id="reset">Obnovit</button></div><small id="planeHint"></small><p id="measurement" class="good"></p><div class="row controls"><label>WW <input type="number" id="width" min="1" max="65535"></label><label>WL <input type="number" id="level" min="-32768" max="32767"></label><button id="mask">Zvýraznit</button></div><div id="labels"></div><small>'+esc(h.source)+' · '+h.shape.join(' × ')+' · '+h.spacing.map(s=>s.toFixed(3)).join(' × ')+' mm<br>Jen pro výuku. Odhad v rovině řezu, bez ověření kalibrace. Intenzity nejsou klinicky ověřené HU. <a href="credits.html">Zdroje</a></small>');
  let p=0,k=h.peaks[0],s=0,highlight=false,selected=0,points=[],zoom=1,tx=0,ty=0;
  const canvas=$('scan'),ctx=canvas.getContext('2d'),view=$('viewport'),slider=$('depth'),ww=$('width'),wl=$('level'),tool=$('tool');
  let [center,width]=h.windows[0];
@@ -124,8 +160,8 @@ function volumeUI(h,mask,volumes,structure,origin){
   for(const el of [canvas,overlay]){el.style.width=cw+'px';el.style.height=ch+'px'}
   const image=bufferFor(canvas,ctx,w,height),out=image.data,src=volumes[s],gain=255/width;
   for(let y=0;y<height;y++)for(let x=0;x<w;x++){
-   const j=offsetFor(h.shape,p,k,x,y),v=Math.min(255,Math.max(0,128+(src[j]-center)*gain)),i=4*(y*w+x);
-   const id=mask[j];
+   const j=offsetFor(h.shape,p,k,x,y),v=Math.min(255,Math.max(0,128+(src.at(j)-center)*gain)),i=4*(y*w+x);
+   const id=highlight?mask.at(j):0;
    if(highlight&&id&&(!selected||id===selected)){
     const col=colors[(id-1)%8];for(let z=0;z<3;z++)out[i+z]=.5*(col[z]+v)
    }else out[i]=out[i+1]=out[i+2]=v;
@@ -157,7 +193,7 @@ function volumeUI(h,mask,volumes,structure,origin){
     other.style.aspectRatio=(w*h.spacing[a])+' / '+(height*h.spacing[b]);
     const g=other.getContext('2d'),im=bufferFor(other,g,w,height),source=volumes[number],[l,ww]=h.windows[number];
     for(let y=0;y<height;y++)for(let x=0;x<w;x++){
-     const off=offsetFor(h.shape,p,k,x,y),v=128+(source[off]-l)*255/ww,j=(y*w+x)*4;
+     const off=offsetFor(h.shape,p,k,x,y),v=128+(source.at(off)-l)*255/ww,j=(y*w+x)*4;
      im.data[j]=im.data[j+1]=im.data[j+2]=v;im.data[j+3]=255
     }
     g.putImageData(im,0,0)
@@ -186,7 +222,11 @@ function volumeUI(h,mask,volumes,structure,origin){
  function refresh(){ww.value=Math.round(width);wl.value=Math.round(center);paint()}
  function reset(){pin=false;zoom=1;tx=ty=0;$('enlarge').value=1;[center,width]=h.windows[s];if(ct)$('contrast').value='0';blank();refresh()}
  slider.oninput=()=>index(+slider.value,true);$('backSlice').onclick=()=>index(k-1);$('forth').onclick=()=>index(k+1);
- $('plane').onchange=e=>{p=+e.target.value;locate()};
+ planeButtons($('plane'),origin?.plane??0,next=>{
+  p=next;
+  Array.from($('plane').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===p)));
+  locate()
+ });
  $('contrast').onchange=e=>{
   if(ct)[center,width]=[h.windows[0],[50,400],[-350,1500],[500,2000],[40,80]][+e.target.value];
   else{s=+e.target.value;[center,width]=h.windows[s]}
@@ -212,7 +252,7 @@ function volumeUI(h,mask,volumes,structure,origin){
   if(points.length>=[0,2,3,1][t])blank();points.push([x,y]);paint();
   const [a,b]=axesFor(p),q=points.map(([u,v])=>[u*h.spacing[a],v*h.spacing[b]]);
   let msg='Další bod…';
-  if(t===3)msg='Intenzita · '+volumes[s][offsetFor(h.shape,p,k,x,y)];
+  if(t===3)msg='Intenzita · '+volumes[s].at(offsetFor(h.shape,p,k,x,y));
   if(t===1&&q.length===2)msg=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]).toFixed(1)+' mm';
   if(t===2&&q.length===3){const angle=angleOf(...q);msg=angle===null?'Vyber různé body.':angle.toFixed(1)+'°'}
   $('measurement').textContent=msg
@@ -226,8 +266,16 @@ function volumeUI(h,mask,volumes,structure,origin){
   }
   $('model').onclick=()=>surface(h,mask,selected,colors)
  }
- if(origin)index(origin.slice);
- const resize=new ResizeObserver(()=>{if(!view.isConnected)resize.disconnect();else paint()});resize.observe(view);hint();refresh()
+ if(origin){
+  focus=atlasFocus(origin,focus);p=origin.plane??0;pin=!!origin.xy;locate()
+ }
+ const resize=new ResizeObserver(()=>{if(!view.isConnected)resize.disconnect();else paint()});
+ loadingStudy.signal.addEventListener('abort',()=>{
+  resize.disconnect();cancelAnimationFrame(frame);
+  volumes.length=0;mask=null;comparison=null;
+  canvas.width=overlay.width=0
+ },{once:true});
+ resize.observe(view);hint();refresh()
 }
 // Project the boundary voxels of the original labels with a depth buffer.
 function surface(h,mask,id,colors){
@@ -236,8 +284,8 @@ function surface(h,mask,id,colors){
  const points=[],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  const step=id?1:2;
  for(let z=0;z<d;z+=step)for(let y=0;y<n;y+=step)for(let x=0;x<w;x+=step){
-  const j=z*stride+y*w+x,l=mask[j];if(!l||(id&&l!==id))continue;
-  if(x&&y&&z&&x<w-1&&y<n-1&&z<d-1&&mask[j+1]===l&&mask[j-1]===l&&mask[j+w]===l&&mask[j-w]===l&&mask[j+stride]===l&&mask[j-stride]===l)continue;
+  const j=z*stride+y*w+x,l=mask.at(j);if(!l||(id&&l!==id))continue;
+  if(x&&y&&z&&x<w-1&&y<n-1&&z<d-1&&mask.at(j+1)===l&&mask.at(j-1)===l&&mask.at(j+w)===l&&mask.at(j-w)===l&&mask.at(j+stride)===l&&mask.at(j-stride)===l)continue;
   const a=[x*sx,y*sy,z*sz];points.push(...a,l);
   for(let q=0;q<3;q++){lo[q]=Math.min(lo[q],a[q]);hi[q]=Math.max(hi[q],a[q])}
  }

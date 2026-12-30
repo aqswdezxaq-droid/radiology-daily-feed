@@ -16,7 +16,7 @@ function show(next,index=0){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===({quiz:"home",info:"progress",vol:"learn",dictation:"learn",reports:"learn"}[page]||page)));
  $('date').textContent=new Date().toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'long',timeZone:'Europe/Prague'});
  if(!cases.length)return;
- ({home,practice,learn,dictation:()=>dictation(index),reports:openReports,quiz,atlas:anatomy,progress,info})[page]()
+ ({home,practice,learn,dictation:()=>dictation(index),reports:openReports,quiz,atlas:()=>anatomy(index||null),progress,info})[page]()
 }
 const frame='<div class="frame"><div class="view" id="view"><canvas id="canvas"></canvas><div id="loading">Načítám…</div></div><div class="bar"><button id="prev" aria-label="Předchozí řez">‹</button><span id="counter"></span><input aria-label="Řez" id="slider" type="range" min="0"><button id="next" aria-label="Další řez">›</button><button id="zoom" aria-label="Zvětšení">1×</button></div></div>';
 function viewer(count,initial,urls,onTap,onTransform){
@@ -168,7 +168,7 @@ function info(){
 function rollover(){if(day()!==today){today=day();if(page==="quiz"||page==="home")show(page);update()}}
 async function start(){
  try{
-  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=12')]);
+  const [list,regions]=await Promise.all([json('cases.json'),json('atlas.json?v=15')]);
   indexCases(list.map(local));atlas=regions;selected=Math.max(0,atlas.findIndex(a=>a.i===17));
   for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.id);
   $('brand').onclick=()=>show('home');show('home');

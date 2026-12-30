@@ -1,11 +1,12 @@
 """Check every pin against its actual segmentation pixel and each reference plane against volume geometry."""
-import json, gzip
+import json, gzip, subprocess
 from pathlib import Path
 import numpy as np
 from PIL import Image
 D=Path('docs')
 atlas=json.loads((D/'atlas.json').read_bytes())
 series=json.loads((D/'series.json').read_bytes())
+subprocess.run(['node','test_voxels.cjs'],check=True)
 count=0
 for a in atlas:
     i=a['i']
@@ -19,16 +20,18 @@ for a in atlas:
     for k in a['ids'][1:]:
         assert k in [p[0] for p in a['pins'][a['slices'].index(a['peaks'][k])]]
     h=next((v for v in series if v['id']=='atlas'+str(i)),None)
-    if h:
-        f=h['images'][0]
-        parts=f['chunks'] if isinstance(f,dict) else [f]
-        vol=np.frombuffer(b''.join(gzip.decompress((D/'series'/(c[0]+'.bin')).read_bytes()) for c in parts),dtype='<i2').reshape(a['shape'][::-1])
+    assert h and h['shape']==a['shape'] and h['spacing']==a['spacing']
+    if i in (0,1,9,10,12,13,14):
+        assert h['labels']==a['ids'] and h['peaks']==a['peaks']
+        mask=np.frombuffer(gzip.decompress((D/'series'/(h['mask'][0]+'.bin')).read_bytes()),dtype='u1').reshape(a['shape'][::-1])
+        for z in a['slices']:
+            assert np.array_equal(mask[z],np.asarray(Image.open(D/'media'/f'a{i}-{z}.png'))),(i,z)
+        if i==13:
+            assert a['names'][2].endswith('Left capitate')
+            assert a['names'][20].endswith('Right metacarpal 2')
     for axis in (0,1):
         ref=np.fromfile(D/'locator'/f'{i}-{axis}.bin',dtype='<i2').reshape(a['shape'][2],a['shape'][axis])
         assert np.ptp(ref.astype('i4'))>0
-        if h:
-            x,y=a['reference']
-            assert np.array_equal(ref,vol[::-1,:,x] if axis else vol[::-1,y,:])
 print('Verified',count,'anchors and',len(atlas)*2,'reference planes')
 for a in atlas:
     if not a.get('lossless'):continue

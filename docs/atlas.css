@@ -154,3 +154,19 @@ main:has(#dictate){max-width:1220px}
 #workspace .brainControls .seriesTabs{flex-wrap:wrap}
 @media(max-width:1100px){#workspace .brainControls .seriesTabs{flex-basis:100%}}
 #workspace .brainControls .seriesTabs button{margin:0;padding:5px 8px}
+.planeBar,.lessonPicker{display:flex;align-items:center;gap:6px;padding:7px 10px;flex-wrap:wrap}
+.lessonPicker{padding:0 0 9px;color:var(--muted);font-size:14px}
+.lessonPicker select{flex:1;max-width:380px}
+.planeBar button{flex:1;padding:7px 3px;font-size:14px;min-width:0}
+.planeBar button[aria-pressed=true]{color:var(--a);border-color:var(--a);background:#123538}
+.planeBar small{flex-basis:100%}
+.testing .lessonPicker,.testing .planeBar{display:none}
+.fixedPlane{width:min(94vw,900px);padding:16px;background:#101a24;color:inherit;border:1px solid var(--line);border-radius:14px;text-align:center}
+.fixedPlane::backdrop{background:#000c}
+.fixedPlane canvas{object-fit:fill;display:block;position:static;height:auto;margin:10px auto}
+@media(pointer:coarse){
+ #workspace .planeBar button,.planeBar button,#workspace #mpr{min-height:44px}
+ .planeBar{gap:4px;padding-inline:4px}
+ #viewport{touch-action:none;overscroll-behavior:contain}
+ #depth{min-height:44px}
+}

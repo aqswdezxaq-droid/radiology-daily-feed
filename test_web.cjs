@@ -20,15 +20,11 @@ for(const f of ctx.pool){
 }
 for(const v of data('docs/series.json')){
  const n=v.shape.reduce((x,y)=>x*y);
- for(const entry of [v.mask,...v.images]){
-  let decoded=0;
-  for(const [name,size,hash] of entry.chunks||[entry]){
-   const buf=fs.readFileSync('docs/series/'+name+'.bin');
-   assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),hash);
-   assert.equal(size,buf.length);decoded+=zlib.gunzipSync(buf).length
-  }
-  assert.equal(decoded,n*(entry===v.mask?1:2))
- }
+ const [name,size,hash]=v.mask;
+ const buf=fs.readFileSync('docs/series/'+name+'.bin');
+ assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),hash);
+ assert.equal(size,buf.length);assert.equal(zlib.gunzipSync(buf).length,n)
+
 }
 check(`(async()=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await archiveKey('test only 123456',salt);const a={name:'AES-GCM',iv};const buf=await crypto.subtle.encrypt(a,key,new TextEncoder().encode('test'));assert.equal(new TextDecoder().decode(await crypto.subtle.decrypt(a,key,buf)),'test');new Uint8Array(buf)[0]^=1;await assert.rejects(crypto.subtle.decrypt(a,key,buf));console.log('PASS',pool.length,'cases, offline volume hashes, lengths, MPR, daily rotation, reviews, angles, backup roundtrip and tamper rejection')})()`)
 
@@ -111,3 +107,38 @@ for(const source of extraAtlas){
  for(const k of a.ids){assert.ok(a.names[k]);if(k)assert.ok(a.pins[a.peaks[k]].some(p=>p[0]===k))}
 }
 `)
+
+// Every lesson target must have its own visible, mask-backed peak.
+ctx.lessonAtlas=data('docs/atlas.json');
+ctx.lessonSeries=data('docs/series.json');
+check(`{
+ const linked=new Set();let targets=0,full=0;
+ for(const [series,cs,en,keys,links] of atlasLessons){
+  const a=lessonAtlas.find(x=>x.i===series);
+  assert(cs&&en&&keys.length>=4&&new Set(keys).size===keys.length);
+  for(const key of keys){
+   const pos=a.slices.indexOf(a.peaks[key]);
+   assert(a.ids.includes(key)&&a.names[key]&&a.pins[pos].some(p=>p[0]===key));
+   targets++
+  }
+  for(const id of links){assert(pool.some(f=>f.id===id)&&!linked.has(id));linked.add(id)}
+ }
+ for(const a of lessonAtlas){
+  const h=lessonSeries.find(v=>v.id==='atlas'+a.i);
+  assert.equal(!!h,!!seriesTitles['atlas'+a.i]);
+  assert(h,'Missing MPR for '+a.key);
+  assert.deepEqual(h.spacing,a.spacing);
+  full++;
+  assert.deepEqual(h.shape,a.shape);
+  for(const [n,pins] of a.pins.entries())for(const [,x,y] of pins){
+   const xyz=atlasFocus({slice:a.slices[n],xy:[x,y]},[0,0,0]);
+   for(const p of [0,1,2]){
+    const [u,v,k]=planePoint(h.shape,p,xyz);
+    assert.deepEqual(voxelAt(h.shape,p,k,u,v),xyz);
+    assert.equal(offsetFor(h.shape,p,k,u,v),offsetFor(h.shape,0,a.slices[n],x,y))
+   }
+  }
+ }
+ assert.deepEqual(atlasFocus({slice:5},[2,3,4]),[2,3,5]);
+ console.log('PASS',atlasLessons.length,'lessons,',targets,'targets,',linked.size,'case links,',full,'scrollable atlas volumes')
+}`);

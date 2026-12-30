@@ -98,7 +98,26 @@ const pinColors=['#45e5ca','#ffc466','#bba6ff','#59bfff','#ff8799','#bded72','#f
 function stopAtlas(){
  atlasLife?.abort();document.body.classList.remove('atlasPage','immersive')
 }
-function anatomy(){
+// Reference anatomy only. IDs are local to each source segmentation.
+const atlasLessons=[
+ [17,'Mozkové komory','Brain ventricles',[4,11,51,52],['5ba593c873cb2ae9e618','41a3addb7b55bcae24d5']],
+ [17,'Hluboké struktury','Deep brain structures',[55,56,57,58,59,60],[]],
+ [18,'Cévy krku','Neck vessels',[14,15,81,82],[]],
+ [18,'Krk v řezu','Neck in cross section',[18,77,84,85],[]],
+ [20,'Obratle C1–T1','Vertebrae C1–T1',[1,2,3,4,5,6,7,8],[]],
+ [7,'Plicní laloky','Lung lobes',[42,43,44,45,46],['905afdb0bd4f77ec0721','4cbbcf805291db949e4f','ef3c8ec2bac0ad3caba7','c6f7b9a1a595149ec7ce','8494b2f966df93a60252','35df9ae9f01b8aa26c21','8a10ddebb0876ec3fae0']],
+ [16,'Ledviny a nadledviny','Kidneys and adrenal glands',[2,3,11,12],[]],
+ [16,'Horní břicho','Upper abdomen',[1,4,6,7,10,13],['a080d33fcf730b3d769b','7c39295a1ddc4f5fa0b5','576f926e932b57f7fd3c','bea649e02355da444db9','4f99d8363902755a453e','115c95480c302b458515']],
+ [7,'Břišní cévy a orgány','Abdominal vessels and organs',[3,13,38,41,47,78],['4a5163c6fd55f92f06d3','719ca6ea43e94bf1cf75','3d19b720576fb007805c','04317035b3768d5a0165','2b20a91b423716b95933','5fc804e32a428e69b3eb']]
+];
+const lessonName=lesson=>lesson[document.documentElement.lang.startsWith('en')?2:1];
+function startAtlasLesson(lesson){
+ const target=atlas.findIndex(a=>a.i===lesson[0]);
+ if(target<0)return;
+ selected=target;
+ show('atlas',lesson)
+}
+function anatomy(lesson=null){
  stopAtlas();atlasLife=new AbortController();
  const signal=atlasLife.signal,scene=atlasScene,a=withTeachingPoints(atlas[selected]);
  document.body.classList.add('atlasPage');
@@ -129,9 +148,13 @@ function anatomy(){
  <button id="bone" aria-pressed="${bone}">Kostní okno</button>
  ${brain?'<button id="brainReport">Vzor popisu CT ↗</button>':''}
  <small>${supplementalInfo[a.i]||(brain?'CQ500 · 0,5 mm · Hranice jsou odhadnuté z atlasu, některé na CT nerozlišíš.':'s1088 · 1,5 mm · Masky krku pokrývají jen části zobrazených struktur.')} P/L dle pacienta.</small></div>`:''}
+ <div class="lessonPicker"><label for="lesson">Tematický test</label>
+ <select id="lesson"><option value="">Vyber téma napříč atlasem…</option>
+ ${atlasLessons.map((item,i)=>'<option value="'+i+'">'+esc(lessonName(item))+' · '+item[3].length+'</option>').join('')}</select></div>
  <div class="atGrid">
  <div class="atStudy">
- <div class="atTools"><div id="layers" class="atSwitch"></div><button id="mpr">MPR a 3D ↗</button></div>
+ <div id="atlasPlanes" class="planeBar" role="group" aria-label="Rovina"></div>
+ <div class="atTools"><div id="layers" class="atSwitch"></div><button id="mpr">Celý objem · MPR a 3D ↗</button></div>
  ${frame}
  <div id="strip" aria-label="Náhledy okolních řezů"></div>
  <div class="atFoot"><span id="status" aria-live="polite"></span><button id="clearPick">Zrušit výběr ×</button></div>
@@ -147,6 +170,7 @@ function anatomy(){
  </aside></div>
  <div class="atMeta">${a.shape[0]} × ${a.shape[1]} px · ${a.slices.length} ${groups?'navazujících':'vybraných'} axiálních řezů · ${esc(a.key)} · <a href="credits.html">Zdroj a licence</a> · Pouze pro výuku</div>
  </section>`;
+ $('lesson').onchange=e=>{if(e.target.value!=='')startAtlasLesson(atlasLessons[+e.target.value])};
  const view=$('view'),canvas=$('canvas'),strip=$('strip'),search=$('searchAtlas'),scopes=Array.from($('scope').children);
  view.insertAdjacentHTML('beforeend','<div id="annotations"></div><div class="atPlane">'+([1,8].includes(a.i)?'MR':'CT')+' · AXIÁLNÍ</div><div class="atAxis">R　→　L</div>');
  const annotations=$('annotations');
@@ -163,7 +187,19 @@ function anatomy(){
  };
  const full=seriesTitles['atlas'+a.i];
  $('mpr').hidden=!full;
- $('mpr').onclick=()=>openSeries('atlas'+a.i,point(id)?0:id,{slice:a.slices[pos]});
+ function openPlane(plane){
+  if(testing)return;
+  if(!full){showReference(a,plane-1);return}
+  const pin=a.pins[pos].find(row=>row[0]===id);
+  openSeries('atlas'+a.i,point(id)?0:id,{slice:a.slices[pos],plane,xy:pin?.slice(1,3)})
+ }
+ $('mpr').onclick=()=>openPlane(0);
+ planeButtons($('atlasPlanes'),0,openPlane,!!full);
+ if(!full){
+  const caption=document.createElement('small');
+  caption.textContent='Koronární a sagitální pohled jsou pevné orientační řezy.';
+  $('atlasPlanes').append(caption)
+ }
  const pins=()=>a.pins[pos].filter(([k])=>(!solo&&allowed(k))||id===k),here=k=>a.pins[pos].some(p=>p[0]===k);
  if(groups){
   for(const b of main.querySelectorAll('[data-region]'))b.onclick=()=>{
@@ -313,13 +349,15 @@ function anatomy(){
   if(step){e.preventDefault();v.draw(pos+step)}
  },{signal});
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
+ const queue=lesson?shuffle(lesson[3]):null;
  function ask(){
+  if(lesson&&attempted===queue.length){anatomy();return}
   answered=false;
-  const pool=a.ids.filter(k=>k&&!point(k)&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
-  id=shuffle(pool.filter(k=>k!==id))[0]||pool[0];
+  const pool=lesson?lesson[3]:a.ids.filter(k=>k&&!point(k)&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
+  id=lesson?queue[attempted]:shuffle(pool.filter(k=>k!==id))[0]||pool[0];
   const choices=shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
   const list=$('possible');list.replaceChildren();
-  $('score').textContent=correct+' / '+attempted+' správně';
+  $('score').textContent=lesson?lessonName(lesson)+' · '+(attempted+1)+' / '+queue.length:correct+' / '+attempted+' správně';
   $('askNext').hidden=true;
   for(const k of choices){
    const b=action(name(k),()=>{
@@ -328,6 +366,10 @@ function anatomy(){
     for(const button of list.children){button.disabled=true;if(+button.dataset.id===id)button.classList.add('right')}
     if(k!==id)b.classList.add('wrong');
     $('score').textContent=(k===id?'Správně!':'Řešení · '+name(id))+' · '+correct+' / '+attempted;
+    if(lesson&&attempted===queue.length){
+     $('score').textContent+=' · Test dokončen';
+     $('askNext').textContent='Zpět do atlasu'
+    }
     $('askNext').hidden=false;sync()
    },'option');b.dataset.id=k;list.append(b)
   }
@@ -341,6 +383,35 @@ function anatomy(){
   $('slider').disabled=$('prev').disabled=$('next').disabled=true;
   ask()
  };
+ if(lesson){
+  const heading=$('atQuiz').querySelector('h2');
+  const note=document.createElement('small');
+  note.textContent='Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
+  heading.after(note);
+  $('test').click()
+ }
+}
+function showReference(a,axis){
+ const dialog=document.createElement('dialog');
+ dialog.className='fixedPlane';
+ const title=document.createElement('h2'),note=document.createElement('p');
+ title.textContent=planeNames()[axis+1];
+ note.textContent='Pevný orientační řez · '+(axis?'A → P':'R → L')+' · S ↓ I';
+ dialog.append(title,note);
+ const source=$('refs').children[axis]?.querySelector('canvas');
+ if(source?.dataset.ready){
+  const image=document.createElement('canvas');
+  image.width=source.width;image.height=source.height;
+  image.getContext('2d').drawImage(source,0,0);
+  const ratio=image.width*a.spacing[axis]/(image.height*a.spacing[2]);
+  image.style.aspectRatio=String(ratio);
+  image.style.width='min(100%, '+ratio*65+'vh)';
+  dialog.append(image)
+ }else note.textContent='Řez zatím není dostupný. Zkus to znovu po načtení náhledů.';
+ dialog.append(action('Zavřít',()=>dialog.close()));
+ dialog.onclose=()=>dialog.remove();
+ dialog.onkeydown=e=>e.stopPropagation();
+ document.body.append(dialog);dialog.showModal()
 }
 async function locator(a,axis,signal,move,current){
  const b=action('',()=>{},'refView');$('refs').append(b);
@@ -360,7 +431,7 @@ async function locator(a,axis,signal,move,current){
   for(let j=0;j<data.length;j++){
    const k=j*4;im.data[k]=im.data[k+1]=im.data[k+2]=128+(data[j]-center)*255/width;im.data[k+3]=255
   }
-  ctx.putImageData(im,0,0);
+  ctx.putImageData(im,0,0);c.dataset.ready="1";
   b.querySelector('i').style.top=100*(h-.5-a.slices[current()])/h+'%';
   b.onclick=e=>{
    const r=c.getBoundingClientRect();
