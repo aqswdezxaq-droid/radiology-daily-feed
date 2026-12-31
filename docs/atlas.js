@@ -116,7 +116,9 @@ const limbLessons=[
  [13,'Zápěstní kosti','Carpal bones',[1,2,3,4,5,6,7,8,29,30,31,32,33,34,35,36],[]],
  [13,'Kosti předloktí','Forearm bones',[40,41,45,46],[]],
  [14,'Rameno a paže','Shoulder and upper arm',[37,38,39,42,43,44],[]],
- [11,'Kosti v oblasti kolena','Bones around the knee',[4,5,6,7,8,9,10,11],[]]
+ [11,'Kosti v oblasti kolena','Bones around the knee',[4,5,6,7,8,9,10,11],[]],
+ [9,'Zánártní kosti','Tarsal bones',[12,13,14,15,16,17,18,19,20,21,22,23,24,25],[]],
+ [9,'Nártní kosti','Metatarsal bones',[26,27,28,29,30,31,32,33,34,35],[]]
 ];
 atlasLessons.push(...limbLessons);
 function limbChoices(a,pool,id){

@@ -164,8 +164,18 @@ check(`{
    }
   }
  }
- assert.equal(targets.size,34);
- console.log('PASS 34 bilingual limb targets with balanced laterality choices')
+ const foot=lessonAtlas.find(a=>a.i===9);
+ const rounds=limbLessons.filter(([series])=>series===9);
+ assert.equal(rounds.length,2);
+ const bones=['Talus','Calcaneus','Navicular','Cuboid','Medial Cuneiform','Intermediate Cuneiform','Lateral Cuneiform'];
+ const rays=Array.from({length:5},(_,i)=>'Metatarsal '+(i+1));
+ for(const [index,names] of [bones,rays].entries()){
+  const labels=rounds[index][3].map(id=>foot.names[id].split(' · ')[1]);
+  assert.equal(labels.length,2*names.length);
+  for(const name of names)assert(labels.includes('Left '+name)&&labels.includes('Right '+name));
+ }
+ assert.equal(targets.size,58);
+ console.log('PASS 58 bilingual limb targets with balanced laterality choices')
 }`);
 check(`{
  const studies=pool.filter(mrEligible);
