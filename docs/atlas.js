@@ -110,6 +110,20 @@ const atlasLessons=[
  [16,'Horní břicho','Upper abdomen',[1,4,6,7,10,13],['a080d33fcf730b3d769b','7c39295a1ddc4f5fa0b5','576f926e932b57f7fd3c','bea649e02355da444db9','4f99d8363902755a453e','115c95480c302b458515']],
  [7,'Břišní cévy a orgány','Abdominal vessels and organs',[3,13,38,41,47,78],['4a5163c6fd55f92f06d3','719ca6ea43e94bf1cf75','3d19b720576fb007805c','04317035b3768d5a0165','2b20a91b423716b95933','5fc804e32a428e69b3eb']]
 ];
+// Each question offers two complete left/right pairs. A lone mirrored
+// distractor would reveal which bone to choose before looking at the CT.
+const limbLessons=[
+ [13,'Zápěstní kosti','Carpal bones',[1,2,3,4,5,6,7,8,29,30,31,32,33,34,35,36],[]],
+ [13,'Kosti předloktí','Forearm bones',[40,41,45,46],[]],
+ [14,'Rameno a paže','Shoulder and upper arm',[37,38,39,42,43,44],[]],
+ [11,'Kosti v oblasti kolena','Bones around the knee',[4,5,6,7,8,9,10,11],[]]
+];
+atlasLessons.push(...limbLessons);
+function limbChoices(a,pool,id){
+ const mirror=counterpart(a,id);
+ const other=shuffle(pool.filter(k=>k!==id&&k!==mirror))[0];
+ return shuffle([id,mirror,other,counterpart(a,other)])
+}
 const lessonName=lesson=>lesson[document.documentElement.lang.startsWith('en')?2:1];
 function startAtlasLesson(lesson){
  const target=atlas.findIndex(a=>a.i===lesson[0]);
@@ -350,17 +364,19 @@ function anatomy(lesson=null){
  },{signal});
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
  const queue=lesson?shuffle(lesson[3]):null;
+ const paired=limbLessons.includes(lesson);
+ const boneName=k=>paired?a.names[k]:name(k);
  function ask(){
   if(lesson&&attempted===queue.length){anatomy();return}
   answered=false;
   const pool=lesson?lesson[3]:a.ids.filter(k=>k&&!point(k)&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
   id=lesson?queue[attempted]:shuffle(pool.filter(k=>k!==id))[0]||pool[0];
-  const choices=shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
+  const choices=paired?limbChoices(a,pool,id):shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
   const list=$('possible');list.replaceChildren();
   $('score').textContent=lesson?lessonName(lesson)+' · '+(attempted+1)+' / '+queue.length:correct+' / '+attempted+' správně';
   $('askNext').hidden=true;
   for(const k of choices){
-   const b=action(name(k),()=>{
+   const b=action(boneName(k),()=>{
     if(answered||!$('loading').hidden)return;
     answered=true;attempted++;if(k===id)correct++;
     for(const button of list.children){button.disabled=true;if(+button.dataset.id===id)button.classList.add('right')}
@@ -386,7 +402,7 @@ function anatomy(lesson=null){
  if(lesson){
   const heading=$('atQuiz').querySelector('h2');
   const note=document.createElement('small');
-  note.textContent='Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
+  note.textContent=paired?'Urči kost a stranu podle těla na CT. · Identify the bone and side on CT.':'Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
   heading.after(note);
   $('test').click()
  }

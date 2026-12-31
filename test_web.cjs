@@ -142,3 +142,28 @@ check(`{
  assert.deepEqual(atlasFocus({slice:5},[2,3,4]),[2,3,5]);
  console.log('PASS',atlasLessons.length,'lessons,',targets,'targets,',linked.size,'case links,',full,'scrollable atlas volumes')
 }`);
+
+// Both candidate bones must have left and right options, even on repeated draws.
+check(`{
+ const targets=new Set();
+ for(const [series,cs,en,pool] of limbLessons){
+  const a=lessonAtlas.find(x=>x.i===series);
+  assert(atlasLessons.some(lesson=>lesson[3]===pool));
+  for(const id of pool){
+   const key=series+'-'+id;
+   assert(!targets.has(key));targets.add(key);
+   const names=a.names[id].split(' · ');
+   assert(names[0]&&names[1]);
+   assert.equal(names[0].includes('vlevo'),names[1].startsWith('Left '));
+   assert.equal(names[0].includes('vpravo'),names[1].startsWith('Right '));
+   for(let round=0;round<12;round++){
+    const choices=limbChoices(a,pool,id);
+    assert.equal(new Set(choices).size,4);
+    assert(choices.includes(id));
+    for(const k of choices)assert(pool.includes(k)&&choices.includes(counterpart(a,k)));
+   }
+  }
+ }
+ assert.equal(targets.size,34);
+ console.log('PASS 34 bilingual limb targets with balanced laterality choices')
+}`);
