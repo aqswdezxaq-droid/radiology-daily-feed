@@ -92,6 +92,12 @@ function practice(){
   let btn=action('',()=>launch(mode),'tile');btn.disabled=!n;
   btn.innerHTML='<span class="row">'+title+' <span class="tag">'+n+'</span></span><small>'+descriptions[i]+'</small>';$('modes').append(btn)
  })
+ const mr=deck('free').filter(mrEligible);
+ if(mr.length){
+  const button=action('',()=>mrPractice(mr),'tile');
+  button.innerHTML='<span class="row">Poznej MR sekvence <span class="tag">'+mr.length+'</span></span><small>Match MRI sequences · A–D</small>';
+  $('modes').append(button)
+ }
 }
 function progress(){
  const {activity,streak}=runStats();
@@ -232,4 +238,88 @@ function vascularGallery(){
   $('irsource').innerHTML=link('https://commons.wikimedia.org/wiki/File:'+source,author)+' · '+link('https://creativecommons.org/licenses/by-sa/'+version+'/','CC BY-SA '+version)+' · převod do PNG bez metadat'
  }
  $('vascular').onchange=repaint;repaint()
+}
+
+// Same-slice, source-labelled MR sequence matching. Never records diagnosis attempts.
+const mrLabels=['FLAIR','T1','T1 + Gd','T2'];
+const mrStudyIds=new Set([
+ '60a3d5772fe12e8027fb','1327f2b1d06e36fbc310','5398818169b68d5b61e2','3cd47ca3786a47b47b89',
+ 'e43891d517c8b6c39cb7','99dc6fbc30f547fe7c46','ef565fd4e8eca0592a74','d2bfcab6ce0c3f844504'
+]);
+function mrEligible(f){
+ if(!mrStudyIds.has(f.id)||f.mode!=='MR'||!f.blind||f.images.length!==4)return false;
+ const slice=f.images[0][1].split(' · ')[1];
+ return /^\d+$/.test(slice)&&f.images.every(([file,label],i)=>file===f.id+'-'+i+'.jpg'&&label===mrLabels[i]+' · '+slice)
+}
+function mrGrade(order,answers){
+ if(answers.length!==4||new Set(answers).size!==4||!answers.every(x=>mrLabels.includes(x)))return null;
+ return order.map((index,i)=>mrLabels[index]===answers[i])
+}
+function mrPractice(list){
+ const queue=shuffle(list);
+ let en=false,position=0,total=0;
+ const tr=(cs,eng)=>en?eng:cs;
+ function round(){
+  const f=queue[position],order=shuffle([0,1,2,3]),answers=['','','',''];
+  let grade=null,current=0;
+  main.innerHTML='<div class="row"><button id="mrBack"></button><b id="mrCount"></b><button id="mrLang"></button></div><h1 id="mrTitle"></h1>'+frame+'<p id="mrHint"></p><div id="mrChoices" class="tiles"></div><p role="status" id="mrScore"></p><button id="mrCheck" class="primary"></button><p id="mrSource" class="sub"></p>';
+  const seen=new Set();
+  const v=viewer(4,0,n=>{
+   current=n;
+   return [f.base+f.images[order[n]][0],String.fromCharCode(65+n)+(grade?' · '+mrLabels[order[n]]:'')]
+  },null,()=>{
+   if($('loading').hidden){seen.add(current);update()}
+  });
+  function render(){
+   const choices=$('mrChoices');
+   $('mrBack').textContent=tr('‹ Případy','‹ Cases');
+   $('mrLang').textContent=en?'Česky':'English';
+   $('mrCount').textContent=(position+1)+' / '+queue.length;
+   $('mrTitle').textContent=tr('Poznej MR sekvence','Match MRI sequences');
+   $('mrHint').textContent=tr('Stejný řez, čtyři sekvence. Projdi snímky A–D a každou možnost použij jednou.','Same slice, four sequences. Browse A–D and use each label once.');
+   choices.replaceChildren();
+   for(let i=0;i<4;i++){
+    const letter=String.fromCharCode(65+i);
+    const row=document.createElement('div');row.className='row';
+    const jump=action(letter,()=>v.draw(i));
+    jump.setAttribute('aria-label',tr('Snímek ','Image ')+letter);
+    row.append(jump);
+    if(grade){
+     const result=document.createElement('span');
+     result.textContent=(grade[i]?'✓ ':'✗ '+answers[i]+' → ')+mrLabels[order[i]];
+     row.append(result)
+    }else{
+     const select=document.createElement('select');
+     select.setAttribute('aria-label',tr('Sekvence ','Sequence ')+letter);
+     select.append(new Option(tr('Vyber…','Select…'),''));
+     for(const label of mrLabels)select.append(new Option(label,label));
+     select.value=answers[i];select.onfocus=()=>{if(current!==i)v.draw(i)};
+     select.onchange=()=>{answers[i]=select.value;update()};
+     row.append(select)
+    }
+    choices.append(row)
+   }
+   $('mrCheck').textContent=grade?(position+1===queue.length?tr('Dokončit','Finish'):tr('Další studie','Next study')):tr('Porovnat','Check answers');
+   if(grade)$('mrSource').innerHTML=link(f.origin,f.credit)+' · '+link(f.license,'Licence');
+   update()
+  }
+  function update(){
+   $('mrCheck').disabled=!grade&&(seen.size!==4||!mrGrade(order,answers));
+   $('mrScore').textContent=grade?tr('Správně ','Correct ')+grade.filter(Boolean).length+' / 4 · '+tr('Celkem ','Total ')+total+' / '+(4*(position+1)):
+    new Set(answers.filter(Boolean)).size<answers.filter(Boolean).length?tr('Každou sekvenci použij jen jednou.','Use each sequence only once.'):tr('Prohlédnuto ','Viewed ')+seen.size+' / 4'
+  }
+  $('mrLang').onclick=()=>{en=!en;render()};
+  $('mrBack').onclick=()=>show('practice');
+  $('mrCheck').onclick=()=>{
+   if(grade){
+    if(++position===queue.length)show('practice');else round();
+    return
+   }
+   if(seen.size!==4)return;
+   grade=mrGrade(order,answers);if(!grade)return;
+   total+=grade.filter(Boolean).length;render();v.refresh()
+  };
+  render();window.scrollTo(0,0)
+ }
+ if(queue.length)round()
 }

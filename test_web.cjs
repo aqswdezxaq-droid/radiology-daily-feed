@@ -167,3 +167,21 @@ check(`{
  assert.equal(targets.size,34);
  console.log('PASS 34 bilingual limb targets with balanced laterality choices')
 }`);
+check(`{
+ const studies=pool.filter(mrEligible);
+ assert.equal(studies.length,8);
+ assert.equal(new Set(studies.flatMap(f=>f.images.map(row=>row[0]))).size,32);
+ for(const f of studies){
+  assert(f.credit&&f.license&&f.origin);
+  const bad={...f,images:f.images.map(row=>[...row])};
+  bad.images[1][1]='T1 · 9999';
+  assert(!mrEligible(bad));
+  assert(!mrEligible({...f,blind:false}));
+ }
+ const order=[2,0,3,1],answers=order.map(i=>mrLabels[i]);
+ assert(mrGrade(order,answers).every(Boolean));
+ assert.equal(mrGrade(order,mrLabels).filter(Boolean).length,0);
+ assert.equal(mrGrade(order,['T1','T1','FLAIR','T2']),null);
+ assert.equal(mrGrade(order,['','T1','FLAIR','T2']),null);
+ console.log('PASS 8 matched MR slices and 32 labelled images')
+}`);
