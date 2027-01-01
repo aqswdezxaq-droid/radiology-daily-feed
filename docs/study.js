@@ -104,6 +104,11 @@ function practice(){
   button.innerHTML='<span class="row">Poznej MR sekvence <span class="tag">'+mr.length+'</span></span><small>Match MRI sequences · A–D</small>';
   $('modes').append(button)
  }
+ if(mr.length>=3){
+  const button=action('',()=>imagePractice(mr,true),'tile');
+  button.innerHTML='<span class="row">Spáruj T1 a T2 <span class="tag">'+mr.length+'</span></span><small>Match T1 and T2 · A–C</small>';
+  $('modes').append(button)
+ }
 }
 function progress(){
  const {activity,streak}=runStats();
@@ -351,48 +356,61 @@ function ctEligible(f){
  const first=Number(f.images[0][1].split(' · ')[1]);
  return Number.isInteger(first)&&f.images.every(([file,label],i)=>file===f.id+'-'+i+'.jpg'&&label==='CT · '+(first+i))
 }
-function ctPractice(list){
+function ctPractice(list){imagePractice(list,false)}
+function imagePractice(list,pair){
+ if(pair&&list.length<3)return;
  const queue=shuffle(list),letters='ABC';
  let position=0,total=0,en=false;
  const tr=(cs,eng)=>en?eng:cs;
  function round(){
-  const f=queue[position],order=shuffle([0,2,4]),seen=new Set();
+  const f=queue[position],seen=new Set();
+  const candidates=pair?shuffle([f,...shuffle(queue.filter(x=>x.id!==f.id)).slice(0,2)]):null;
+  const order=pair?null:shuffle([0,2,4]);
+  const answer=pair?candidates.indexOf(f):order.indexOf(2);
+  const frames=pair?[[f,1,'T1'],...candidates.map((x,i)=>[x,3,letters[i]+' · T2'])]:
+   order.map((k,i)=>[f,k,letters[i]]);
   let current=0,picked=null;
   main.innerHTML='<div class="row"><button id="ctBack"></button><b id="ctCount"></b><button id="ctLang"></button></div><h1 id="ctTitle"></h1>'+frame+
    '<p id="ctHint"></p><div id="ctChoices" class="row"></div><p role="status" id="ctScore"></p><button class="primary" id="ctNext" hidden></button><p class="sub" id="ctSource"></p>';
   const buttons=Array.from(letters,(letter,i)=>action(letter,()=>{
-   if(picked!==null||seen.size!==3||!$('loading').hidden)return;
+   if(picked!==null||seen.size!==frames.length||!$('loading').hidden)return;
    picked=i;
-   if(order[i]===2)total++;
-   render();v.draw(order.indexOf(2))
+   if(i===answer)total++;
+   render();v.draw(answer+(pair?1:0))
   }));
   $('ctChoices').append(...buttons);
-  const v=viewer(3,0,n=>{
+  const v=viewer(frames.length,0,n=>{
    current=n;
-   const [file,label]=f.images[order[n]];
-   return [f.base+file,letters[n]+(picked===null?'':' · '+label)]
+   const [study,k,tag]=frames[n];
+   const [file,label]=study.images[k];
+   return [study.base+file,tag+(picked===null?'':' · '+(pair?label.split(' · ')[1]:label))]
   },null,()=>{
    if($('loading').hidden&&!seen.has(current)){seen.add(current);update()}
   });
   function update(){
-   for(const b of buttons)b.disabled=picked!==null||seen.size!==3;
-   if(picked===null)$('ctScore').textContent=tr('Prohlédnuto ','Viewed ')+seen.size+' / 3'
+   for(const b of buttons)b.disabled=picked!==null||seen.size!==frames.length;
+   if(picked===null)$('ctScore').textContent=tr('Prohlédnuto ','Viewed ')+seen.size+' / '+frames.length
   }
   function render(){
    $('ctBack').textContent=tr('‹ Případy','‹ Cases');
    $('ctLang').textContent=en?'Česky':'English';
-   $('ctTitle').textContent=tr('Najdi prostřední CT řez','Find the middle CT slice');
+   $('ctTitle').textContent=pair?tr('Spáruj T1 a T2','Match T1 and T2'):tr('Najdi prostřední CT řez','Find the middle CT slice');
    $('ctCount').textContent=(position+1)+' / '+queue.length;
-   $('ctHint').textContent=tr('Šipkami projdi A–C. Který řez leží mezi zbývajícími dvěma?','Browse A–C with the arrows. Which slice lies between the other two?');
+   $('ctHint').textContent=pair?tr('Porovnej T1 se snímky A–C. Který T2 zachycuje stejný řez ze stejné studie?','Compare T1 with A–C. Which T2 shows the same slice from the same study?'):tr('Šipkami projdi A–C. Který řez leží mezi zbývajícími dvěma?','Browse A–C with the arrows. Which slice lies between the other two?');
    for(const [id,cs,eng] of [['prev','Předchozí','Previous'],['next','Další','Next'],['slider','Snímek','Image'],['zoom','Zvětšení','Zoom']]){
     $(id).setAttribute('aria-label',tr(cs,eng))
    }
    update();
    if(picked===null)return;
-   const sorted=[0,2,4].map(k=>letters[order.indexOf(k)]+' ('+f.images[k][1].split(' · ')[1]+')');
-   $('ctHint').textContent=tr('Pořadí podle čísel řezů','Order by slice number')+' · '+sorted.join(' → ');
-   $('ctScore').textContent=tr('Tvoje volba ','Your choice ')+letters[picked]+' · '+tr('Správná odpověď ','Correct answer ')+letters[order.indexOf(2)]+' · '+tr('Celkem ','Total ')+total+' / '+(position+1);
-   $('ctSource').innerHTML=link(f.origin,f.credit)+' · '+link(f.license,tr('Licence','License'));
+   if(pair){
+    $('ctHint').textContent='T1 ↔ '+letters[answer]+' · T2 · '+tr('řez ','slice ')+f.images[1][1].split(' · ')[1]
+   }else{
+    const sorted=[0,2,4].map(k=>letters[order.indexOf(k)]+' ('+f.images[k][1].split(' · ')[1]+')');
+    $('ctHint').textContent=tr('Pořadí podle čísel řezů','Order by slice number')+' · '+sorted.join(' → ');
+   }
+   $('ctScore').textContent=tr('Tvoje volba ','Your choice ')+letters[picked]+' · '+tr('Správná odpověď ','Correct answer ')+letters[answer]+' · '+tr('Celkem ','Total ')+total+' / '+(position+1);
+   $('ctSource').innerHTML=(candidates||[f]).map((x,i)=>
+    (pair?letters[i]+' · ':'')+link(x.origin,x.credit)+' · '+link(x.license,tr('Licence','License'))).join('<br>');
    $('ctNext').hidden=false;
    $('ctNext').textContent=position+1===queue.length?tr('Dokončit','Finish'):tr('Další studie','Next study')
   }

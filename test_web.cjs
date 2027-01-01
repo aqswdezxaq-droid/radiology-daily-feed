@@ -202,11 +202,12 @@ check(`{
  let draw,label,src;
  const sim={main:{},frame:'',window:{scrollTo(){}},document:{createElement:()=>({})},$:get,
   link:url=>url,viewer(count,start,urls,tap,ready){
-   assert.equal(count,3);
+   assert.equal(count,expectedCount);
    draw=n=>{[src,label]=urls(n);get('loading').hidden=true;ready()};
    draw(start);return {draw}
   }};
  vm.runInNewContext(load('docs/study.js'),sim);
+ let expectedCount=3;
  const stacks=data('docs/cases.json').filter(sim.ctEligible);
  assert.equal(stacks.length,13);
  for(const f of stacks){
@@ -237,6 +238,36 @@ check(`{
   }
  }
  console.log('PASS 13 CT stacks, blind viewing, middle slice, feedback and language switch')
+ expectedCount=4;
+ const studies=data('docs/cases.json').filter(sim.mrEligible).map(f=>({...f,base:'media/'}));
+ assert.equal(new Set(studies.map(x=>x.credit)).size,8);
+ for(const f of studies){
+  const group=[f,...studies.filter(x=>x!==f).slice(0,2)];
+  sim.imagePractice(group,true);
+  const used=new Set();
+  for(let round=0;round<3;round++){
+   const choices=get('ctChoices').children;
+   const reference=group.find(x=>'media/'+x.images[1][0]===src);
+   assert(reference&&!used.has(reference));used.add(reference);
+   assert.equal(label,'T1');
+   const options=[];
+   for(let i=1;i<=3;i++){
+    assert(choices.every(b=>b.disabled));
+    choices[0].onclick();draw(i);
+    assert.equal(label,'ABC'[i-1]+' · T2');
+    options.push(group.find(x=>'media/'+x.images[3][0]===src))
+   }
+   assert(options.every(Boolean)&&new Set(options).size===3);
+   assert(choices.every(b=>!b.disabled));
+   const answer=options.indexOf(reference);
+   choices[round===1?(answer+1)%3:answer].onclick();
+   assert.equal(src,'media/'+reference.images[3][0]);
+   assert(get('ctScore').textContent.endsWith([1,1,2][round]+' / '+(round+1)));
+   assert(choices.every(b=>b.disabled));
+   if(round<2)get('ctNext').onclick()
+  }
+ }
+ console.log('PASS T1/T2 pairing with distinct studies, blind labels and session scores')
 }
 
 check(`{
