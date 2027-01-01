@@ -92,6 +92,12 @@ function practice(){
   let btn=action('',()=>launch(mode),'tile');btn.disabled=!n;
   btn.innerHTML='<span class="row">'+title+' <span class="tag">'+n+'</span></span><small>'+descriptions[i]+'</small>';$('modes').append(btn)
  })
+ const ct=deck('free').filter(ctEligible);
+ if(ct.length){
+  const button=action('',()=>ctPractice(ct),'tile');
+  button.innerHTML='<span class="row">Najdi prostřední CT řez <span class="tag">'+ct.length+'</span></span><small>Find the middle CT slice · A–C</small>';
+  $('modes').append(button)
+ }
  const mr=deck('free').filter(mrEligible);
  if(mr.length){
   const button=action('',()=>mrPractice(mr),'tile');
@@ -319,6 +325,80 @@ function mrPractice(list){
    grade=mrGrade(order,answers);if(!grade)return;
    total+=grade.filter(Boolean).length;render();v.refresh()
   };
+  render();window.scrollTo(0,0)
+ }
+ if(queue.length)round()
+}
+
+// Reviewed bundled stacks only. Source indices do not imply anatomical direction.
+const ctStacks=new Set([
+ 'ef3c8ec2bac0ad3caba7',
+ 'c6f7b9a1a595149ec7ce',
+ '576f926e932b57f7fd3c',
+ '3d19b720576fb007805c',
+ '8494b2f966df93a60252',
+ 'bea649e02355da444db9',
+ '04317035b3768d5a0165',
+ '35df9ae9f01b8aa26c21',
+ '4f99d8363902755a453e',
+ '115c95480c302b458515',
+ '2b20a91b423716b95933',
+ '5fc804e32a428e69b3eb',
+ '8a10ddebb0876ec3fae0'
+]);
+function ctEligible(f){
+ if(!ctStacks.has(f.id)||!f.blind||f.mode!=='CT'||f.images?.length!==5)return false;
+ const first=Number(f.images[0][1].split(' · ')[1]);
+ return Number.isInteger(first)&&f.images.every(([file,label],i)=>file===f.id+'-'+i+'.jpg'&&label==='CT · '+(first+i))
+}
+function ctPractice(list){
+ const queue=shuffle(list),letters='ABC';
+ let position=0,total=0,en=false;
+ const tr=(cs,eng)=>en?eng:cs;
+ function round(){
+  const f=queue[position],order=shuffle([0,2,4]),seen=new Set();
+  let current=0,picked=null;
+  main.innerHTML='<div class="row"><button id="ctBack"></button><b id="ctCount"></b><button id="ctLang"></button></div><h1 id="ctTitle"></h1>'+frame+
+   '<p id="ctHint"></p><div id="ctChoices" class="row"></div><p role="status" id="ctScore"></p><button class="primary" id="ctNext" hidden></button><p class="sub" id="ctSource"></p>';
+  const buttons=Array.from(letters,(letter,i)=>action(letter,()=>{
+   if(picked!==null||seen.size!==3||!$('loading').hidden)return;
+   picked=i;
+   if(order[i]===2)total++;
+   render();v.draw(order.indexOf(2))
+  }));
+  $('ctChoices').append(...buttons);
+  const v=viewer(3,0,n=>{
+   current=n;
+   const [file,label]=f.images[order[n]];
+   return [f.base+file,letters[n]+(picked===null?'':' · '+label)]
+  },null,()=>{
+   if($('loading').hidden&&!seen.has(current)){seen.add(current);update()}
+  });
+  function update(){
+   for(const b of buttons)b.disabled=picked!==null||seen.size!==3;
+   if(picked===null)$('ctScore').textContent=tr('Prohlédnuto ','Viewed ')+seen.size+' / 3'
+  }
+  function render(){
+   $('ctBack').textContent=tr('‹ Případy','‹ Cases');
+   $('ctLang').textContent=en?'Česky':'English';
+   $('ctTitle').textContent=tr('Najdi prostřední CT řez','Find the middle CT slice');
+   $('ctCount').textContent=(position+1)+' / '+queue.length;
+   $('ctHint').textContent=tr('Šipkami projdi A–C. Který řez leží mezi zbývajícími dvěma?','Browse A–C with the arrows. Which slice lies between the other two?');
+   for(const [id,cs,eng] of [['prev','Předchozí','Previous'],['next','Další','Next'],['slider','Snímek','Image'],['zoom','Zvětšení','Zoom']]){
+    $(id).setAttribute('aria-label',tr(cs,eng))
+   }
+   update();
+   if(picked===null)return;
+   const sorted=[0,2,4].map(k=>letters[order.indexOf(k)]+' ('+f.images[k][1].split(' · ')[1]+')');
+   $('ctHint').textContent=tr('Pořadí podle čísel řezů','Order by slice number')+' · '+sorted.join(' → ');
+   $('ctScore').textContent=tr('Tvoje volba ','Your choice ')+letters[picked]+' · '+tr('Správná odpověď ','Correct answer ')+letters[order.indexOf(2)]+' · '+tr('Celkem ','Total ')+total+' / '+(position+1);
+   $('ctSource').innerHTML=link(f.origin,f.credit)+' · '+link(f.license,tr('Licence','License'));
+   $('ctNext').hidden=false;
+   $('ctNext').textContent=position+1===queue.length?tr('Dokončit','Finish'):tr('Další studie','Next study')
+  }
+  $('ctBack').onclick=()=>show('practice');
+  $('ctLang').onclick=()=>{en=!en;render()};
+  $('ctNext').onclick=()=>{if(++position===queue.length)show('practice');else round()};
   render();window.scrollTo(0,0)
  }
  if(queue.length)round()

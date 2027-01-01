@@ -195,3 +195,46 @@ check(`{
  assert.equal(mrGrade(order,['','T1','FLAIR','T2']),null);
  console.log('PASS 8 matched MR slices and 32 labelled images')
 }`);
+
+// Simulate successful image decodes and verify that no label or source leaks early.
+{
+ const elements={},get=id=>elements[id]??={setAttribute(){},append(...children){this.children=children}};
+ let draw,label,src;
+ const sim={main:{},frame:'',window:{scrollTo(){}},document:{createElement:()=>({})},$:get,
+  link:url=>url,viewer(count,start,urls,tap,ready){
+   assert.equal(count,3);
+   draw=n=>{[src,label]=urls(n);get('loading').hidden=true;ready()};
+   draw(start);return {draw}
+  }};
+ vm.runInNewContext(load('docs/study.js'),sim);
+ const stacks=data('docs/cases.json').filter(sim.ctEligible);
+ assert.equal(stacks.length,13);
+ for(const f of stacks){
+  assert(f.origin&&f.credit&&f.license);
+  assert(!sim.ctEligible({...f,blind:false}));
+  const bad=structuredClone(f);bad.images[2][1]=bad.images[3][1];
+  assert(!sim.ctEligible(bad));
+  for(const correct of [true,false]){
+   get('ctSource').innerHTML='';
+   sim.ctPractice([{...f,base:'media/'}]);
+   const buttons=get('ctChoices').children;
+   const files=[];
+   for(let i=0;i<3;i++){
+    assert(buttons.every(b=>b.disabled));
+    buttons[0].onclick();
+    draw(i);files.push(src);
+    assert.equal(label,'ABC'[i]);assert(!get('ctSource').innerHTML)
+   }
+   assert.deepEqual(files.slice().sort(),[0,2,4].map(k=>'media/'+f.images[k][0]));
+   const middle=files.indexOf('media/'+f.images[2][0]);
+   assert(buttons.every(b=>!b.disabled));
+   buttons[correct?middle:(middle+1)%3].onclick();
+   assert(buttons.every(b=>b.disabled));
+   assert(label.endsWith(f.images[2][1]));
+   assert(get('ctSource').innerHTML.includes(f.origin));
+   get('ctLang').onclick();
+   assert(get('ctScore').textContent.endsWith(correct?'Total 1 / 1':'Total 0 / 1'))
+  }
+ }
+ console.log('PASS 13 CT stacks, blind viewing, middle slice, feedback and language switch')
+}
