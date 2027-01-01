@@ -238,3 +238,20 @@ check(`{
  }
  console.log('PASS 13 CT stacks, blind viewing, middle slice, feedback and language switch')
 }
+
+check(`{
+ const liver=lessonAtlas.find(a=>a.i===8);
+ assert(atlasLessons.includes(liverLesson));
+ assert.equal(liverLesson[3].join(','),'1,2,3,4,5,6,7,8');
+ for(const id of liverLesson[3]){
+  const pins=liver.pins[liver.slices.indexOf(liver.peaks[id])];
+  for(let n=0;n<16;n++){
+   const choices=liverChoices(liver,id);
+   assert.equal(choices.length,4);
+   assert.equal(new Set(choices).size,4);
+   assert(choices.includes(id));
+   for(const k of choices)assert(liverLesson[3].includes(k)&&pins.some(p=>p[0]===k))
+  }
+ }
+ console.log('PASS 8 liver MRI targets with same-slice distractors')
+}`);

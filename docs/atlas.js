@@ -120,7 +120,14 @@ const limbLessons=[
  [9,'Zánártní kosti','Tarsal bones',[12,13,14,15,16,17,18,19,20,21,22,23,24,25],[]],
  [9,'Nártní kosti','Metatarsal bones',[26,27,28,29,30,31,32,33,34,35],[]]
 ];
-atlasLessons.push(...limbLessons);
+const liverLesson=[8,'Jaterní segmenty na MR','Liver segments on MRI',[1,2,3,4,5,6,7,8],[]];
+atlasLessons.push(...limbLessons,liverLesson);
+// Every alternative has a mask on the displayed slice.
+function liverChoices(a,id){
+ const pins=a.pins[a.slices.indexOf(a.peaks[id])];
+ const others=liverLesson[3].filter(k=>k!==id&&pins.some(pin=>pin[0]===k));
+ return shuffle([id,...shuffle(others).slice(0,3)])
+}
 function limbChoices(a,pool,id){
  const mirror=counterpart(a,id);
  const other=shuffle(pool.filter(k=>k!==id&&k!==mirror))[0];
@@ -373,7 +380,7 @@ function anatomy(lesson=null){
   answered=false;
   const pool=lesson?lesson[3]:a.ids.filter(k=>k&&!point(k)&&allowed(k)&&!(k===15&&a.key.startsWith('amos_')));
   id=lesson?queue[attempted]:shuffle(pool.filter(k=>k!==id))[0]||pool[0];
-  const choices=paired?limbChoices(a,pool,id):shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
+  const choices=lesson===liverLesson?liverChoices(a,id):paired?limbChoices(a,pool,id):shuffle([id,...shuffle(pool.filter(k=>k!==id)).slice(0,3)]);
   const list=$('possible');list.replaceChildren();
   $('score').textContent=lesson?lessonName(lesson)+' · '+(attempted+1)+' / '+queue.length:correct+' / '+attempted+' správně';
   $('askNext').hidden=true;
@@ -404,7 +411,10 @@ function anatomy(lesson=null){
  if(lesson){
   const heading=$('atQuiz').querySelector('h2');
   const note=document.createElement('small');
-  note.textContent=paired?'Urči kost a stranu podle těla na CT. · Identify the bone and side on CT.':'Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
+  if(lesson===liverLesson){
+   heading.textContent='Který segment je zvýrazněný? · Which segment is highlighted?';
+   note.textContent='Všechny čtyři možnosti jsou na tomto řezu. Hranice vycházejí z masky atlasu. · All four options appear on this slice. Boundaries follow the atlas mask.'
+  }else note.textContent=paired?'Urči kost a stranu podle těla na CT. · Identify the bone and side on CT.':'Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
   heading.after(note);
   $('test').click()
  }
