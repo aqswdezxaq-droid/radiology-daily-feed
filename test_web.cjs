@@ -174,8 +174,21 @@ check(`{
   assert.equal(labels.length,2*names.length);
   for(const name of names)assert(labels.includes('Left '+name)&&labels.includes('Right '+name));
  }
- assert.equal(targets.size,58);
- console.log('PASS 58 bilingual limb targets with balanced laterality choices')
+ const hand=lessonAtlas.find(a=>a.i===13);
+ for(const lesson of [metacarpals,handDigits]){
+  assert.equal(lesson[0],13);
+  assert.equal(lesson[3].length,10);
+  const options=lesson[3].map(k=>lesson===handDigits?digitOption(hand,k):hand.names[k]);
+  for(const side of ['Left','Right']){
+   for(let digit=1;digit<=5;digit++){
+    const cs=lesson===handDigits?'Články '+digit+'. prstu':digit+'. záprstní kost';
+    const en=lesson===handDigits?'hand, digit ':'metacarpal ';
+    assert(options.includes(cs+(side==='Left'?' vlevo':' vpravo')+' · '+side+' '+en+digit))
+   }
+  }
+ }
+ assert.equal(targets.size,78);
+ console.log('PASS 78 bilingual limb targets with balanced laterality choices')
 }`);
 check(`{
  const studies=pool.filter(mrEligible);

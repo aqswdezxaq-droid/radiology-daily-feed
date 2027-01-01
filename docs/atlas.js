@@ -121,7 +121,14 @@ const limbLessons=[
  [9,'Nártní kosti','Metatarsal bones',[26,27,28,29,30,31,32,33,34,35],[]]
 ];
 const liverLesson=[8,'Jaterní segmenty na MR','Liver segments on MRI',[1,2,3,4,5,6,7,8],[]];
-atlasLessons.push(...limbLessons,liverLesson);
+const metacarpals=[13,'Záprstní kosti','Metacarpals',[9,10,11,12,13,19,20,21,22,23],[]];
+const handDigits=[13,'Články prstů ruky','Finger and thumb phalanges',[14,15,16,17,18,24,25,26,27,28],[]];
+atlasLessons.push(...limbLessons,liverLesson,metacarpals,handDigits);
+limbLessons.push(metacarpals,handDigits);
+function digitOption(a,k){
+ const [cs,en]=a.names[k].split(' · ');
+ return cs+' · '+en.replace('phalange hand','hand, digit')
+}
 // Every alternative has a mask on the displayed slice.
 function liverChoices(a,id){
  const pins=a.pins[a.slices.indexOf(a.peaks[id])];
@@ -374,7 +381,7 @@ function anatomy(lesson=null){
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
  const queue=lesson?shuffle(lesson[3]):null;
  const paired=limbLessons.includes(lesson);
- const boneName=k=>paired?a.names[k]:name(k);
+ const boneName=k=>lesson===handDigits?digitOption(a,k):paired?a.names[k]:name(k);
  function ask(){
   if(lesson&&attempted===queue.length){anatomy();return}
   answered=false;
@@ -414,6 +421,9 @@ function anatomy(lesson=null){
   if(lesson===liverLesson){
    heading.textContent='Který segment je zvýrazněný? · Which segment is highlighted?';
    note.textContent='Všechny čtyři možnosti jsou na tomto řezu. Hranice vycházejí z masky atlasu. · All four options appear on this slice. Boundaries follow the atlas mask.'
+  }else if(lesson===handDigits){
+   heading.textContent='Který prst a která ruka? · Which digit and hand?';
+   note.textContent='Maska sdružuje články jednoho prstu. Palec je číslo 1. · Each mask groups the phalanges of one digit. The thumb is digit 1.'
   }else note.textContent=paired?'Urči kost a stranu podle těla na CT. · Identify the bone and side on CT.':'Referenční anatomie atlasu. '+(brain?'Hranice jsou odhadnuté z atlasu.':neck?'Masky zachycují části struktur.':'');
   heading.after(note);
   $('test').click()
