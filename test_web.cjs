@@ -143,10 +143,10 @@ check(`{
  console.log('PASS',atlasLessons.length,'lessons,',targets,'targets,',linked.size,'case links,',full,'scrollable atlas volumes')
 }`);
 
-// Both candidate bones must have left and right options, even on repeated draws.
+// Both candidate structures must have left and right options, even on repeated draws.
 check(`{
  const targets=new Set();
- for(const [series,cs,en,pool] of limbLessons){
+ for(const [series,cs,en,pool] of pairedLessons){
   const a=lessonAtlas.find(x=>x.i===series);
   assert(atlasLessons.some(lesson=>lesson[3]===pool));
   for(const id of pool){
@@ -154,8 +154,8 @@ check(`{
    assert(!targets.has(key));targets.add(key);
    const names=a.names[id].split(' · ');
    assert(names[0]&&names[1]);
-   assert.equal(names[0].includes('vlevo'),names[1].startsWith('Left '));
-   assert.equal(names[0].includes('vpravo'),names[1].startsWith('Right '));
+   assert.equal(names[0].includes('vlevo'),/^left /i.test(names[1]));
+   assert.equal(names[0].includes('vpravo'),/^right /i.test(names[1]));
    for(let round=0;round<12;round++){
     const choices=limbChoices(a,pool,id);
     assert.equal(new Set(choices).size,4);
@@ -187,8 +187,24 @@ check(`{
    }
   }
  }
- assert.equal(targets.size,78);
- console.log('PASS 78 bilingual limb targets with balanced laterality choices')
+ const pelvis=lessonAtlas.find(a=>a.i===7);
+ const groups=[['gluteus maximus','gluteus medius','gluteus minimus','iliopsoas'],['iliac artery','iliac vein']];
+ assert.equal(pelvicLessons.length,groups.length);
+ for(const [i,names] of groups.entries()){
+  const [series,,,ids]=pelvicLessons[i];
+  assert.equal(series,7);
+  assert.equal(ids.length,2*names.length);
+  for(const [j,id] of ids.entries()){
+   const side=j%2?'right':'left';
+   assert.equal(pelvis.names[id].split(' · ')[1],side+' '+names[Math.floor(j/2)]);
+   const pins=pelvis.pins[pelvis.slices.indexOf(pelvis.peaks[id])];
+   const pin=pins.find(p=>p[0]===id);
+   assert(pin[3]>0);
+   assert.equal(pin[1]>pelvis.shape[0]/2,side==='left')
+  }
+ }
+ assert.equal(targets.size,90);
+ console.log('PASS 90 bilingual paired targets with balanced laterality choices')
 }`);
 check(`{
  const studies=pool.filter(mrEligible);

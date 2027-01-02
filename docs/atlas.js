@@ -125,6 +125,12 @@ const metacarpals=[13,'Záprstní kosti','Metacarpals',[9,10,11,12,13,19,20,21,2
 const handDigits=[13,'Články prstů ruky','Finger and thumb phalanges',[14,15,16,17,18,24,25,26,27,28],[]];
 atlasLessons.push(...limbLessons,liverLesson,metacarpals,handDigits);
 limbLessons.push(metacarpals,handDigits);
+const pelvicLessons=[
+ [7,'Hýžďové a bedrokyčelní svaly','Gluteal muscles and iliopsoas',[21,22,23,24,25,26,36,37],[]],
+ [7,'Kyčelní tepny a žíly','Iliac arteries and veins',[32,33,34,35],[]]
+];
+atlasLessons.push(...pelvicLessons);
+const pairedLessons=[...limbLessons,...pelvicLessons];
 function digitOption(a,k){
  const [cs,en]=a.names[k].split(' · ');
  return cs+' · '+en.replace('phalange hand','hand, digit')
@@ -380,7 +386,7 @@ function anatomy(lesson=null){
  },{signal});
  for(let axis=0;axis<2;axis++)locator(a,axis,signal,n=>{if(!testing)v.draw(n)},()=>pos);
  const queue=lesson?shuffle(lesson[3]):null;
- const paired=limbLessons.includes(lesson);
+ const paired=pairedLessons.includes(lesson);
  const boneName=k=>lesson===handDigits?digitOption(a,k):paired?a.names[k]:name(k);
  function ask(){
   if(lesson&&attempted===queue.length){anatomy();return}
@@ -421,6 +427,9 @@ function anatomy(lesson=null){
   if(lesson===liverLesson){
    heading.textContent='Který segment je zvýrazněný? · Which segment is highlighted?';
    note.textContent='Všechny čtyři možnosti jsou na tomto řezu. Hranice vycházejí z masky atlasu. · All four options appear on this slice. Boundaries follow the atlas mask.'
+  }else if(pelvicLessons.includes(lesson)){
+   heading.textContent='Která struktura a na které straně? · Which structure and side?';
+   note.textContent='Urči stranu z pohledu pacienta. Pro detail použij zvětšení. · Use the patient’s left and right. Zoom in for detail.'
   }else if(lesson===handDigits){
    heading.textContent='Který prst a která ruka? · Which digit and hand?';
    note.textContent='Maska sdružuje články jednoho prstu. Palec je číslo 1. · Each mask groups the phalanges of one digit. The thumb is digit 1.'
