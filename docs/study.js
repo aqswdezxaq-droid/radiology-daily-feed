@@ -98,6 +98,12 @@ function practice(){
   button.innerHTML='<span class="row">Najdi prostřední CT řez <span class="tag">'+ct.length+'</span></span><small>Find the middle CT slice · A–C</small>';
   $('modes').append(button)
  }
+ const lungs=ct.filter(windowEligible);
+ if(lungs.length){
+  const button=action('',()=>imagePractice(lungs,'windows'),'tile');
+  button.innerHTML='<span class="row">Spáruj CT okna <span class="tag">'+lungs.length+'</span></span><small>Match CT windows · A–C</small>';
+  $('modes').append(button)
+ }
  const mr=deck('free').filter(mrEligible);
  if(mr.length){
   const button=action('',()=>mrPractice(mr),'tile');
@@ -105,7 +111,7 @@ function practice(){
   $('modes').append(button)
  }
  if(mr.length>=3){
-  const button=action('',()=>imagePractice(mr,true),'tile');
+  const button=action('',()=>imagePractice(mr,'mr'),'tile');
   button.innerHTML='<span class="row">Spáruj T1 a T2 <span class="tag">'+mr.length+'</span></span><small>Match T1 and T2 · A–C</small>';
   $('modes').append(button)
  }
@@ -356,8 +362,12 @@ function ctEligible(f){
  const first=Number(f.images[0][1].split(' · ')[1]);
  return Number.isInteger(first)&&f.images.every(([file,label],i)=>file===f.id+'-'+i+'.jpg'&&label==='CT · '+(first+i))
 }
-function ctPractice(list){imagePractice(list,false)}
-function imagePractice(list,pair){
+function windowEligible(f){
+ return ctEligible(f)&&f.soft?.length===5&&f.soft.every((file,i)=>file===f.id+'-s'+i+'.jpg')
+}
+function ctPractice(list){imagePractice(list,'order')}
+function imagePractice(list,mode){
+ const pair=mode==='mr',windows=mode==='windows';
  if(pair&&list.length<3)return;
  const queue=shuffle(list),letters='ABC';
  let position=0,total=0,en=false;
@@ -365,10 +375,12 @@ function imagePractice(list,pair){
  function round(){
   const f=queue[position],seen=new Set();
   const candidates=pair?shuffle([f,...shuffle(queue.filter(x=>x.id!==f.id)).slice(0,2)]):null;
-  const order=pair?null:shuffle([0,2,4]);
-  const answer=pair?candidates.indexOf(f):order.indexOf(2);
+  const order=pair?null:windows?shuffle([0,1,2,3,4]).slice(0,3):shuffle([0,2,4]);
+  const reference=windows?shuffle(order)[0]:2;
+  const answer=pair?candidates.indexOf(f):order.indexOf(reference);
   const frames=pair?[[f,1,'T1'],...candidates.map((x,i)=>[x,3,letters[i]+' · T2'])]:
    order.map((k,i)=>[f,k,letters[i]]);
+  if(windows)frames.unshift([f,reference,'CT']);
   let current=0,picked=null;
   main.innerHTML='<div class="row"><button id="ctBack"></button><b id="ctCount"></b><button id="ctLang"></button></div><h1 id="ctTitle"></h1>'+frame+
    '<p id="ctHint"></p><div id="ctChoices" class="row"></div><p role="status" id="ctScore"></p><button class="primary" id="ctNext" hidden></button><p class="sub" id="ctSource"></p>';
@@ -376,14 +388,14 @@ function imagePractice(list,pair){
    if(picked!==null||seen.size!==frames.length||!$('loading').hidden)return;
    picked=i;
    if(i===answer)total++;
-   render();v.draw(answer+(pair?1:0))
+   render();v.draw(answer+(mode==='order'?0:1))
   }));
   $('ctChoices').append(...buttons);
   const v=viewer(frames.length,0,n=>{
    current=n;
    const [study,k,tag]=frames[n];
    const [file,label]=study.images[k];
-   return [study.base+file,tag+(picked===null?'':' · '+(pair?label.split(' · ')[1]:label))]
+   return [study.base+(windows&&n>0?study.soft[k]:file),tag+(picked===null?'':' · '+(pair?label.split(' · ')[1]:label))]
   },null,()=>{
    if($('loading').hidden&&!seen.has(current)){seen.add(current);update()}
   });
@@ -397,12 +409,18 @@ function imagePractice(list,pair){
    $('ctTitle').textContent=pair?tr('Spáruj T1 a T2','Match T1 and T2'):tr('Najdi prostřední CT řez','Find the middle CT slice');
    $('ctCount').textContent=(position+1)+' / '+queue.length;
    $('ctHint').textContent=pair?tr('Porovnej T1 se snímky A–C. Který T2 zachycuje stejný řez ze stejné studie?','Compare T1 with A–C. Which T2 shows the same slice from the same study?'):tr('Šipkami projdi A–C. Který řez leží mezi zbývajícími dvěma?','Browse A–C with the arrows. Which slice lies between the other two?');
+   if(windows){
+    $('ctTitle').textContent=tr('Spáruj CT okna','Match CT windows');
+    $('ctHint').textContent=tr('První snímek je v plicním okně. Který ze snímků A–C v měkkotkáňovém okně ukazuje stejný řez?','The first image uses the lung window. Which soft tissue image A–C shows the same slice?')
+   }
    for(const [id,cs,eng] of [['prev','Předchozí','Previous'],['next','Další','Next'],['slider','Snímek','Image'],['zoom','Zvětšení','Zoom']]){
     $(id).setAttribute('aria-label',tr(cs,eng))
    }
    update();
    if(picked===null)return;
-   if(pair){
+   if(windows){
+    $('ctHint').textContent=tr('Plicní okno','Lung window')+' ↔ '+letters[answer]+' · '+f.images[reference][1]
+   }else if(pair){
     $('ctHint').textContent='T1 ↔ '+letters[answer]+' · T2 · '+tr('řez ','slice ')+f.images[1][1].split(' · ')[1]
    }else{
     const sorted=[0,2,4].map(k=>letters[order.indexOf(k)]+' ('+f.images[k][1].split(' · ')[1]+')');

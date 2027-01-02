@@ -256,7 +256,7 @@ check(`{
  assert.equal(new Set(studies.map(x=>x.credit)).size,8);
  for(const f of studies){
   const group=[f,...studies.filter(x=>x!==f).slice(0,2)];
-  sim.imagePractice(group,true);
+  sim.imagePractice(group,'mr');
   const used=new Set();
   for(let round=0;round<3;round++){
    const choices=get('ctChoices').children;
@@ -281,6 +281,32 @@ check(`{
   }
  }
  console.log('PASS T1/T2 pairing with distinct studies, blind labels and session scores')
+ const lungs=stacks.filter(sim.windowEligible);
+ assert.equal(lungs.length,5);
+ for(const f of lungs){
+  assert(!sim.windowEligible({...f,soft:[...f.soft].reverse()}));
+  for(let trial=0;trial<10;trial++){
+   sim.imagePractice([{...f,base:'media/'}],'windows');
+   const ref=f.images.findIndex(row=>'media/'+row[0]===src);
+   assert(ref>=0);assert.equal(label,'CT');
+   const choices=get('ctChoices').children,files=[];
+   for(let i=1;i<=3;i++){
+    assert(choices.every(b=>b.disabled));
+    draw(i);files.push(src);
+    assert.equal(label,'ABC'[i-1])
+   }
+   assert.equal(new Set(files).size,3);
+   assert(files.every(file=>f.soft.some(x=>'media/'+x===file)));
+   const answer=files.indexOf('media/'+f.soft[ref]);
+   assert(answer>=0);
+   choices[(answer+trial%2)%3].onclick();
+   assert.equal(src,'media/'+f.soft[ref]);
+   assert(label.endsWith(f.images[ref][1]));
+   get('ctLang').onclick();
+   assert(get('ctScore').textContent.endsWith(trial%2?'Total 0 / 1':'Total 1 / 1'))
+  }
+ }
+ console.log('PASS CT window matching in five stacks with hidden slice indices')
 }
 
 check(`{
